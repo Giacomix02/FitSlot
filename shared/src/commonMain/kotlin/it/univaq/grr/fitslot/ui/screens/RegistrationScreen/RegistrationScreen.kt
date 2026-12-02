@@ -165,7 +165,7 @@ fun RegistrationScreen(
                     disabledContentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
                 ),
                 onClick = {
-                navController.navigate(Screens.Login)
+                navController.navigate(Screens.Home)
             }) {
 
                 Text("Annulla")
