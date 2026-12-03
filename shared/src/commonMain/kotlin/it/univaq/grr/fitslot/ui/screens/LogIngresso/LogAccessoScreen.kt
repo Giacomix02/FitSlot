@@ -18,13 +18,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavController
-import it.univaq.grr.fitslot.Screens
 import it.univaq.grr.fitslot.data.local.AppDatabase
 import it.univaq.grr.fitslot.data.repository.CertificatoMedicoRepositoryImpl
 import it.univaq.grr.fitslot.data.repository.LogAccessoRepositoryImpl
 import it.univaq.grr.fitslot.data.repository.UserRepositoryImpl
 import it.univaq.grr.fitslot.ui.components.DropDownSelector
 import it.univaq.grr.fitslot.ui.components.VisualizzazioneCertificatoMedico
+import it.univaq.grr.fitslot.ui.navigator.Screens
 import it.univaq.grr.fitslot.utils.MediaStorage
 
 private val logAccessoViewModelFactory = viewModelFactory {

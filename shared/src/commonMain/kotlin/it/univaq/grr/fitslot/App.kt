@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import it.univaq.grr.fitslot.domain.repository.CatalogoRepository
 import it.univaq.grr.fitslot.domain.repository.SalaRepository
+import it.univaq.grr.fitslot.ui.navigator.Navigation
 
 
 /** Passa soltanto le dipendenze delle schermate di Roby alla navigazione del team. */
@@ -14,7 +15,7 @@ import it.univaq.grr.fitslot.domain.repository.SalaRepository
 fun App(salaRepository: SalaRepository, catalogoRepository: CatalogoRepository) {
     MaterialTheme {
         Surface(Modifier.fillMaxSize()) {
-            Navigation(salaRepository, catalogoRepository) { }
+            Navigation(salaRepository, catalogoRepository)
         }
     }
 }

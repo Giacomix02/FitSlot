@@ -1,95 +1,137 @@
 package it.univaq.grr.fitslot.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import it.univaq.grr.fitslot.domain.models.Ruolo
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import it.univaq.grr.fitslot.data.local.LocalStorage
 import it.univaq.grr.fitslot.domain.models.User
-import fitslot.shared.generated.resources.Res
-import fitslot.shared.generated.resources.compose_multiplatform
-import it.univaq.grr.fitslot.Screens
-import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
-import org.jetbrains.compose.resources.painterResource
+import it.univaq.grr.fitslot.ui.components.EqualHeightGrid
+import it.univaq.grr.fitslot.ui.navigator.AppDestination
+import it.univaq.grr.fitslot.ui.navigator.AppDestinations
+import it.univaq.grr.fitslot.ui.navigator.NavSurface
 
 @Composable
-fun HomeScreen(navController: NavController) {
-    var showContent by remember { mutableStateOf(false) }
-    val utente = LocalStorage.getAll()["user"] as? User
+fun HomeScreen(
+    navController: NavController,
+    user: User?,
+    testing: Boolean = false,
+) {
+    val destinations = AppDestinations.visibleFor(user, NavSurface.HOME, testing)
+
     Column(
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState()),
     ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            HomeHeader(user)
 
-        if(utente == null) {
-            navController.navigate(Screens.Login)
-        }else{
-            Text("Seleziona una pagina dalla barra laterale")
+            if (destinations.isEmpty()) {
+                Text(
+                    text = "Non ci sono pagine disponibili per il tuo profilo.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                EqualHeightGrid(
+                    items = destinations,
+                    minColumnWidth = 260.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { destination ->
+                    HomeShortcutCard(destination) {
+                        navController.navigate(destination.screen) { launchSingleTop = true }
+                    }
+                }
+            }
         }
+    }
+}
 
+@Composable
+private fun HomeHeader(user: User?) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = user?.let { "Ciao, ${it.nome}" } ?: "Benvenuto in FitSlot",
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Text(
+            text = user?.ruolo?.value ?: "Accedi o registrati per iniziare",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = "Le pagine disponibili per il tuo profilo:",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
 
-//        Text("Screen Home")
-//        if (utente?.ruolo == Ruolo.ISCRITTO) {
-//            Button(onClick = { navController.navigate(Screens.CertificatoMedico) }) {
-//                Text("Il mio certificato medico")
-//            }
-//        }
-//        Text("Verranno testati tutti gli screen e le relative navigazioni")
-//
-//        if (GestioneUserLocalStorage.controllaUserRole(Ruolo.GESTORE)) Button(onClick = { navController.navigate(Screens.CreazioneSala) }) { Text("Gestisci sale") }
-//        Button(onClick = { navController.navigate(Screens.CorsiScreen) }) {
-//            Text("Pagina corsi")
-//        }
-//        Button(onClick = { navController.navigate(Screens.FasceOrarieScreen) }) {
-//            Text("Pagina Fasce orarie")
-//        }
-
-//        Button(onClick = { navController.navigate(Screens.Abbonamenti) }) { Text("Gestisci abbonamenti") }
-//        Button(onClick = { navController.navigate(Screens.PianiAPunti) }) { Text("Gestisci piani a punti") }
-//        if (permessiGestione.puoGestire()) Button(onClick = { navController.navigate(Screens.Abbonamenti) }) { Text("Gestisci abbonamenti") }
-//        if (permessiGestione.puoGestire()) Button(onClick = { navController.navigate(Screens.PianiAPunti) }) { Text("Gestisci piani a punti") }
-//        Button(onClick = { navController.navigate(Screens.Login) }) {
-//            Text("Go to Login screen")
-//        }
-//        if (GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)) {
-//
-//            Button(onClick = {
-//                navController.navigate(
-//                    Screens.CertificatiReception
-//                )
-//            }) {
-//                Text("Iscritti e certificati medici")
-//            }
-//
-//            Button(onClick = { navController.navigate(Screens.LogAccesso) }) {
-//                Text("Pagina registrazione accesso Iscritto")
-//            }
-//        }
-
-
-        AnimatedVisibility(showContent) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Image(painterResource(Res.drawable.compose_multiplatform), null)
-                Text("Compose: siud")
+@Composable
+private fun HomeShortcutCard(
+    destination: AppDestination,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxSize(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+                Text(
+                    text = destination.label,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            if (destination.description.isNotEmpty()) {
+                Text(
+                    text = destination.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

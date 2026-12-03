@@ -1,6 +1,5 @@
 package it.univaq.grr.fitslot.ui.navigator
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,20 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.CardMembership
-import androidx.compose.material.icons.filled.Domain
-import androidx.compose.material.icons.filled.LockClock
-import androidx.compose.material.icons.filled.Loyalty
-import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Room
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,27 +25,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import it.univaq.grr.fitslot.Screens
-import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.domain.models.User
 import it.univaq.grr.fitslot.ui.components.NavigationDrawerItem
-import it.univaq.grr.fitslot.utils.EnvRetriever
 
 @Composable
 fun AppDrawerContent(
     user: User?,
     navController: NavController,
+    testing: Boolean,
     onClose: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
 ) {
     ModalDrawerSheet {
         fun navigate(screen: Screens) {
             navController.navigate(screen) { launchSingleTop = true }
             onClose()
-        }
-
-        fun testing(): Boolean {
-            return EnvRetriever.get("TESTING") == "true"
         }
 
         // Header
@@ -114,77 +95,16 @@ fun AppDrawerContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
-            //******************** ISCRITTO ********************//
-            if (user?.ruolo == Ruolo.ISCRITTO || testing()) {
+            AppDestinations.visibleFor(user, NavSurface.DRAWER, testing).forEach { destination ->
                 NavigationDrawerItem(
-                    label = "Il mio certificato medico",
-                    icon = Icons.Filled.MedicalServices,
-                    onClick = { navigate(Screens.CertificatoMedico) },
+                    label = destination.label,
+                    icon = destination.icon,
+                    onClick = { navigate(destination.screen) },
                 )
             }
 
-            //******************** GESTORE ********************//
-            if (user?.ruolo == Ruolo.GESTORE || testing()) {
-                NavigationDrawerItem(
-                    label = "Gestisci sale",
-                    icon = Icons.Filled.Domain,
-                    onClick = { navigate(Screens.CreazioneSala) },
-                )
-                NavigationDrawerItem(
-                    label = "Gestisci abbonamenti",
-                    icon = Icons.Filled.CardMembership,
-                    onClick = { navigate(Screens.Abbonamenti) },
-                )
-                NavigationDrawerItem(
-                    label = "Gestisci piani a punti",
-                    icon = Icons.Filled.Loyalty,
-                    onClick = { navigate(Screens.PianiAPunti) },
-                )
-                NavigationDrawerItem(
-                    label = "Registra un nuovo utente",
-                    icon = Icons.Filled.PersonAdd,
-                    onClick = { navigate(Screens.Registration) },
-                )
-                NavigationDrawerItem(
-                    label = "Gestisci Fascie orarie",
-                    icon = Icons.Filled.Alarm,
-                    onClick = { navigate(Screens.FasceOrarieScreen) },
-                )
-                NavigationDrawerItem(
-                    label = "Crea Corsi",
-                    icon = Icons.Filled.Book,
-                    onClick = { navigate(Screens.CorsiScreen) },
-                )
-            }
-
-            //******************** RECEPTIONIST ********************//
-            if (user?.ruolo == Ruolo.RECEPIONIST || testing()) {
-                NavigationDrawerItem(
-                    label = "Iscritti e certificati",
-                    icon = Icons.Filled.People,
-                    onClick = { navigate(Screens.CertificatiReception) },
-                )
-                NavigationDrawerItem(
-                    label = "Registrazione accesso",
-                    icon = Icons.Filled.Badge,
-                    onClick = { navigate(Screens.LogAccesso) },
-                )
-            }
-
-            //******************** NESSUN UTENTE ********************//
-            if (user == null) {
-                NavigationDrawerItem(
-                    label = "Login",
-                    icon = Icons.AutoMirrored.Filled.Login,
-                    onClick = { navigate(Screens.Login) },
-                )
-                NavigationDrawerItem(
-                    label = "Registrati",
-                    icon = Icons.Filled.PersonAdd,
-                    onClick = { navigate(Screens.Registration) },
-                )
-            } else {
-                //******************** TUTTI GLI UTENTI DOPO IL LOGIN********************//
+            if (user != null) {
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 NavigationDrawerItem(
                     label = "Logout",
                     icon = Icons.AutoMirrored.Filled.Logout,

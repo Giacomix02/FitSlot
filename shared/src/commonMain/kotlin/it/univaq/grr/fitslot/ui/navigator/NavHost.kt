@@ -1,25 +1,16 @@
-package it.univaq.grr.fitslot
+package it.univaq.grr.fitslot.ui.navigator
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
-import it.univaq.grr.fitslot.ui.screens.associazioneCorsi.AssociazioneCorsiViewModel
-import it.univaq.grr.fitslot.data.local.AppDatabase
-import it.univaq.grr.fitslot.data.repository.CertificatoMedicoRepositoryImpl
-import it.univaq.grr.fitslot.domain.models.Ruolo
-import it.univaq.grr.fitslot.ui.screens.certificatiReception.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,82 +18,47 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import it.univaq.grr.fitslot.data.local.LocalStorage
+import it.univaq.grr.fitslot.data.local.AppDatabase
+import it.univaq.grr.fitslot.data.repository.CertificatoMedicoRepositoryImpl
+import it.univaq.grr.fitslot.domain.models.User
 import it.univaq.grr.fitslot.domain.repository.CatalogoRepository
 import it.univaq.grr.fitslot.domain.repository.SalaRepository
-import it.univaq.grr.fitslot.ui.navigator.AppDrawerContent
 import it.univaq.grr.fitslot.ui.screens.CorsiScreen.CorsiScreen
+import it.univaq.grr.fitslot.ui.screens.FasceOrarieScreen.FasceOrarieScreen
 import it.univaq.grr.fitslot.ui.screens.HomeScreen
 import it.univaq.grr.fitslot.ui.screens.LogIngresso.LogAccessoScreen
-import it.univaq.grr.fitslot.ui.screens.associazioneSale.AssociazioneSaleViewModel
-import it.univaq.grr.fitslot.ui.screens.certificatoMedico.CertificatoMedicoScreen
 import it.univaq.grr.fitslot.ui.screens.LoginScreen.LoginScreen
 import it.univaq.grr.fitslot.ui.screens.RegistrationScreen.RegistrationScreen
 import it.univaq.grr.fitslot.ui.screens.UploadCertificatoMedico.UploadCertificatoMedicoScreen
+import it.univaq.grr.fitslot.ui.screens.associazioneCorsi.AssociazioneCorsiViewModel
+import it.univaq.grr.fitslot.ui.screens.associazioneSale.AssociazioneSaleViewModel
 import it.univaq.grr.fitslot.ui.screens.catalogo.CatalogoScreen
 import it.univaq.grr.fitslot.ui.screens.catalogo.CatalogoViewModel
 import it.univaq.grr.fitslot.ui.screens.catalogo.TipoCatalogo
-import it.univaq.grr.fitslot.ui.screens.FasceOrarieScreen.FasceOrarieScreen
+import it.univaq.grr.fitslot.ui.screens.certificatiReception.CertificatiReceptionScreen
+import it.univaq.grr.fitslot.ui.screens.certificatiReception.CertificatiReceptionViewModel
+import it.univaq.grr.fitslot.ui.screens.certificatoMedico.CertificatoMedicoScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaViewModel
+import it.univaq.grr.fitslot.utils.EnvRetriever
 import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-
-/**
- * @see [https://medium.com/@csabhionline/type-safe-navigation-in-kmp-cmp-950887dad65a]
- */
-@Serializable
-sealed class Screens {
-    @Serializable
-    data object Home : Screens()
-
-    @Serializable
-    data object Login : Screens()
-
-    @Serializable
-    data object CorsiScreen : Screens()
-
-    @Serializable
-    data object CreazioneSala : Screens()
-    
-    @Serializable
-    data object FasceOrarieScreen : Screens()
-    
-    @Serializable
-    data object Abbonamenti : Screens()
-    @Serializable
-    data object PianiAPunti : Screens()
-
-    @Serializable
-    data object LogAccesso: Screens()
-    @Serializable
-    data object Registration: Screens()
-
-    @Serializable
-    data object UploadCertificatoMedicoScreen: Screens()
-  
-    @Serializable
-    data object CertificatoMedico: Screens()
-
-    @Serializable
-    data object CertificatiReception: Screens()
-
-}
 
 @Composable
 fun Navigation(
     salaRepository: SalaRepository,
     catalogoRepository: CatalogoRepository,
-    content: @Composable () -> Unit
 ) {
     val navController = rememberNavController()
 
@@ -118,8 +74,24 @@ fun Navigation(
         fab = null
     }
 
-    // si aggiorna ogni volta che cambnia user (quindi sia login che logout)
+    // LocalStorage usa una mutableStateMapOf: questa lettura è già osservabile.
     val user = GestioneUserLocalStorage.getCurrentUser()
+    val testing = EnvRetriever.get("TESTING") == "true"
+
+    val currentScreen = currentBackStackEntry?.destination?.let { destination ->
+        AppDestinations.all.firstOrNull { destination.hasRoute(it.screen::class) }?.screen
+    }
+
+    fun navigateTo(screen: Screens) {
+        navController.navigate(screen) { launchSingleTop = true }
+    }
+
+    fun logout() {
+        GestioneUserLocalStorage.logout()
+        // quando torno alla home cancello anche tutto lo stack della navigazione
+        navController.navigate(Screens.Home) { popUpTo(0) { inclusive = true } }
+        scope.launch { drawerState.close() }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -127,112 +99,196 @@ fun Navigation(
             AppDrawerContent(
                 user = user,
                 navController = navController,
+                testing = testing,
                 onClose = { scope.launch { drawerState.close() } },
-                onLogout = {
-                    GestioneUserLocalStorage.logout()
-                    // quando torno alla home cancello anche tutto lo stack della navigazione
-                    navController.navigate(Screens.Home){ popUpTo(0) { inclusive = true } }
-                    scope.launch { drawerState.close() }
-                }
+                onLogout = { logout() },
             )
-        }
-    ){
+        },
+    ) {
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = { Text("FitSlot") },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.Menu, contentDescription = "Menu")
-                        }
-                    }
-                    // windowInsets = WindowInsets(0, 0, 0, 0) // decommentare se la topbar resta tagliata
+                AppTopBar(
+                    user = user,
+                    currentScreen = currentScreen,
+                    testing = testing,
+                    onOpenDrawer = { scope.launch { drawerState.open() } },
+                    onNavigate = { navigateTo(it) },
+                    onLogout = { logout() },
                 )
             },
             floatingActionButton = { fab?.invoke() },
-
-        ){padding ->
+        ) { padding ->
             NavHost(
                 navController = navController,
                 startDestination = Screens.Home,
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding),
             ) {
                 composable<Screens.Home> {
-                    HomeScreen(navController)
+                    HomeScreen(navController, user, testing)
                 }
 
                 composable<Screens.Login> {
-                    LoginScreen(navController)
+                    GuardedDestination(AppDestinations.Login, user, testing, navController) {
+                        LoginScreen(navController)
+                    }
                 }
 
                 composable<Screens.Registration> {
-                    RegistrationScreen(navController)
+                    GuardedDestination(AppDestinations.Registrazione, user, testing, navController) {
+                        RegistrationScreen(navController)
+                    }
                 }
 
                 composable<Screens.CertificatoMedico> {
-                    CertificatoMedicoScreen(navController)
+                    GuardedDestination(AppDestinations.CertificatoMedico, user, testing, navController) {
+                        CertificatoMedicoScreen(navController)
+                    }
                 }
 
                 composable<Screens.CertificatiReception> {
-                    if (GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)) {
+                    GuardedDestination(AppDestinations.CertificatiReception, user, testing, navController) {
                         val vm = viewModel {
                             val db = AppDatabase.create()
                             CertificatiReceptionViewModel(CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao()))
                         }
-                        CertificatiReceptionScreen(vm, CertificatoMedicoRepositoryImpl(AppDatabase.create().certificatoMedicoDao())) { navController.popBackStack() }
-                    } else Column {
-                        Text("Accesso riservato alla reception.")
-                        TextButton(onClick = { navController.popBackStack() }) { Text("Torna alla Home") }
+                        CertificatiReceptionScreen(
+                            vm,
+                            CertificatoMedicoRepositoryImpl(AppDatabase.create().certificatoMedicoDao()),
+                        ) { navController.popBackStack() }
                     }
                 }
 
                 composable<Screens.CorsiScreen> {
-                    CorsiScreen(onFabChange = { fab = it })
+                    GuardedDestination(AppDestinations.Corsi, user, testing, navController) {
+                        CorsiScreen(onFabChange = { fab = it })
+                    }
                 }
 
                 composable<Screens.FasceOrarieScreen> {
-                    FasceOrarieScreen(onFabChange = { fab = it })
+                    GuardedDestination(AppDestinations.FasceOrarie, user, testing, navController) {
+                        FasceOrarieScreen(onFabChange = { fab = it })
+                    }
                 }
 
                 composable<Screens.LogAccesso> {
-                    LogAccessoScreen(navController)
+                    GuardedDestination(AppDestinations.LogAccesso, user, testing, navController) {
+                        LogAccessoScreen(navController)
+                    }
                 }
-                composable<Screens.UploadCertificatoMedicoScreen>{
-                    UploadCertificatoMedicoScreen(navController)
+
+                composable<Screens.UploadCertificatoMedicoScreen> {
+                    GuardedDestination(AppDestinations.UploadCertificato, user, testing, navController) {
+                        UploadCertificatoMedicoScreen(navController)
+                    }
                 }
 
                 composable<Screens.CreazioneSala> {
-                    SoloGestore( { navController.navigate(Screens.Login) }, { navController.popBackStack() }) {
+                    GuardedDestination(AppDestinations.CreazioneSala, user, testing, navController) {
                         val vm = viewModel { CreazioneSalaViewModel(salaRepository) }
                         val stato by vm.uiState.collectAsStateWithLifecycle()
                         Column(Modifier.fillMaxSize()) {
-                            TextButton(onClick = { navController.popBackStack() }, enabled = !stato.salvataggioInCorso) { Text("Torna alla Home") }
-                            CreazioneSalaScreen(stato, vm::aggiornaNome, vm::aggiornaCapienza, vm::salva,
+                            TextButton(
+                                onClick = { navController.popBackStack() },
+                                enabled = !stato.salvataggioInCorso,
+                            ) {
+                                Text("Torna alla Home")
+                            }
+                            CreazioneSalaScreen(
+                                stato, vm::aggiornaNome, vm::aggiornaCapienza, vm::salva,
                                 vm::modifica, vm::annullaModifica, vm::richiediEliminazione,
-                                vm::confermaEliminazione, vm::annullaEliminazione)
+                                vm::confermaEliminazione, vm::annullaEliminazione,
+                            )
                         }
                     }
                 }
+
                 composable<Screens.Abbonamenti> {
-                    SoloGestore( { navController.navigate(Screens.Login) }, { navController.popBackStack() }) {
-                        DestinazioneCatalogo(TipoCatalogo.ABBONAMENTI, catalogoRepository, salaRepository) { navController.popBackStack() }
+                    GuardedDestination(AppDestinations.Abbonamenti, user, testing, navController) {
+                        DestinazioneCatalogo(TipoCatalogo.ABBONAMENTI, catalogoRepository, salaRepository) {
+                            navController.popBackStack()
+                        }
                     }
                 }
+
                 composable<Screens.PianiAPunti> {
-                    SoloGestore( { navController.navigate(Screens.Login) }, { navController.popBackStack() }) {
-                        DestinazioneCatalogo(TipoCatalogo.PIANI_A_PUNTI, catalogoRepository) { navController.popBackStack() }
+                    GuardedDestination(AppDestinations.PianiAPunti, user, testing, navController) {
+                        DestinazioneCatalogo(TipoCatalogo.PIANI_A_PUNTI, catalogoRepository) {
+                            navController.popBackStack()
+                        }
                     }
                 }
             }
-            content()
         }
     }
+}
 
-
+/**
+ * Applica la policy dichiarata nel registro [AppDestinations] a una rotta.
+ * Aggiungere una pagina al registro significa proteggerla automaticamente.
+ */
+@Composable
+private fun GuardedDestination(
+    destination: AppDestination,
+    user: User?,
+    testing: Boolean,
+    navController: NavController,
+    content: @Composable () -> Unit,
+) {
+    if (destination.access.allows(user, testing)) {
+        content()
+    } else {
+        AccessoNegato(destination, user, navController)
+    }
 }
 
 @Composable
-private fun DestinazioneCatalogo(tipo: TipoCatalogo, repository: CatalogoRepository, saleRepository: SalaRepository? = null, onIndietro: () -> Unit) {
+private fun AccessoNegato(
+    destination: AppDestination,
+    user: User?,
+    navController: NavController,
+) {
+    val ruoli = destination.access.roles.joinToString { it.value }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Accesso riservato", style = MaterialTheme.typography.headlineSmall)
+        Text(destination.label, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = if (ruoli.isEmpty()) {
+                "Questa pagina non è disponibile per il tuo profilo."
+            } else {
+                "Questa pagina è disponibile per: $ruoli"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (user == null) {
+            TextButton(
+                onClick = { navController.navigate(Screens.Login) { launchSingleTop = true } },
+            ) {
+                Text("Accedi")
+            }
+        }
+        TextButton(
+            onClick = { navController.navigate(Screens.Home) { launchSingleTop = true } },
+        ) {
+            Text("Torna alla Home")
+        }
+    }
+}
+
+@Composable
+private fun DestinazioneCatalogo(
+    tipo: TipoCatalogo,
+    repository: CatalogoRepository,
+    saleRepository: SalaRepository? = null,
+    onIndietro: () -> Unit,
+) {
     val vm = viewModel(key = tipo.name) { CatalogoViewModel(tipo, repository) }
     val stato by vm.uiState.collectAsStateWithLifecycle()
     val saleVm = if (saleRepository != null) viewModel { AssociazioneSaleViewModel(repository, saleRepository) } else null
@@ -240,18 +296,6 @@ private fun DestinazioneCatalogo(tipo: TipoCatalogo, repository: CatalogoReposit
     CatalogoScreen(
         tipo, stato, vm::aggiornaNome, vm::aggiornaPrezzo, vm::aggiornaQuantita,
         vm::salva, vm::nuovo, vm::modifica, vm::richiediEliminazione,
-        vm::confermaEliminazione, vm::annullaEliminazione, onIndietro, saleVm, corsiVm
+        vm::confermaEliminazione, vm::annullaEliminazione, onIndietro, saleVm, corsiVm,
     )
-}
-
-/** Legge soltanto i permessi della sessione già gestita dal team. */
-@Composable
-private fun SoloGestore( onLogin: () -> Unit,
-                        onIndietro: () -> Unit, content: @Composable () -> Unit) {
-    if (GestioneUserLocalStorage.controllaUserRole(Ruolo.GESTORE)) content()
-    else Column {
-        Text("Accesso riservato al gestore.")
-        TextButton(onClick = onLogin) { Text("Accedi") }
-        TextButton(onClick = onIndietro) { Text("Torna alla Home") }
-    }
 }
