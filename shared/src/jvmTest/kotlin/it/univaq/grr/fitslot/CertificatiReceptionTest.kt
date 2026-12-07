@@ -5,6 +5,7 @@ import it.univaq.grr.fitslot.data.local.AppDatabase
 import it.univaq.grr.fitslot.data.local.entity.CertificatoMedicoEntity
 import it.univaq.grr.fitslot.data.local.entity.UserEntity
 import it.univaq.grr.fitslot.data.repository.CertificatoMedicoRepositoryImpl
+import it.univaq.grr.fitslot.data.repository.UserRepositoryImpl
 import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
 import it.univaq.grr.fitslot.utils.convertMillisToDate
@@ -13,14 +14,16 @@ import kotlin.test.*
 
 class CertificatiReceptionTest {
     private lateinit var db: AppDatabase
-    private lateinit var repository: CertificatoMedicoRepositoryImpl
+    private lateinit var certificatoMedicoRepositoryImpl: CertificatoMedicoRepositoryImpl
+    private lateinit var userRepository: UserRepositoryImpl
     private val oggi = "2026-11-20"
 
     @BeforeTest
     fun prepara() = runBlocking<Unit> {
         impostaUtenteGestioneTest(Ruolo.RECEPIONIST)
         db = creaDbInMemoria()
-        repository = CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao())
+        certificatoMedicoRepositoryImpl = CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao(), db.userDao())
+        userRepository = UserRepositoryImpl(db.userDao())
         db.userDao().insertUser(UserEntity(1, "uno@test.it", "", "", "uno", "Anna", "Rossi", "", "", "", "", "", Ruolo.ISCRITTO))
         db.userDao().insertUser(UserEntity(2, "due@test.it", "", "", "due", "Luca", "Verdi", "", "", "", "", "", Ruolo.ISCRITTO))
         db.userDao().insertUser(UserEntity(3, "tre@test.it", "", "", "tre", "Sara", "Bianchi", "", "", "", "", "", Ruolo.ISCRITTO))
@@ -36,22 +39,22 @@ class CertificatiReceptionTest {
 
     @Test
     fun mostraSoloScaduti() = runBlocking<Unit> {
-        val elenco = repository.certificati(true, oggi, oggi, oggi)
+        val elenco = certificatoMedicoRepositoryImpl.certificati(true, oggi, oggi, oggi)
         assertEquals(listOf("Anna"), elenco.map { it.utente.nome })
         assertEquals("19/11/2026", convertMillisToDate(elenco[0].scadenza) )
     }
 
     @Test
     fun mostraNonScadutiNellIntervallo() = runBlocking<Unit> {
-        assertEquals(listOf("Luca"), repository.certificati(false, oggi, oggi, oggi).map { it.utente.nome })
-        assertTrue(repository.certificati(false, "2026-11-21", "2026-11-22", oggi).isEmpty())
+        assertEquals(listOf("Luca"), certificatoMedicoRepositoryImpl.certificati(false, oggi, oggi, oggi).map { it.utente.nome })
+        assertTrue(certificatoMedicoRepositoryImpl.certificati(false, "2026-11-21", "2026-11-22", oggi).isEmpty())
     }
 
     @Test
     fun certificatoRealeDelSoloIscrittoScelto() = runBlocking<Unit> {
-        val certificati = CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao())
-        val anna = repository.iscritti().first { it.id == 1L }
-        val sara = repository.iscritti().first { it.id == 3L }
+        val certificati = CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao(), db.userDao())
+        val anna = userRepository.getAllIscritti().first { it.id == 1L }
+        val sara = userRepository.getAllIscritti().first { it.id == 3L }
 
 
         assertEquals("19/11/2026", convertMillisToDate( certificati.getCertificatoMedicoByUser(anna).scadenza))
