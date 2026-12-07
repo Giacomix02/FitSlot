@@ -14,8 +14,9 @@ import kotlinx.coroutines.Dispatchers
 @Database(
 
     entities = [SalaEntity::class, UserEntity::class, CorsoEntity::class, FasciaOrariaEntity::class,
-        AbbonamentoEntity::class, PianoAPuntiEntity::class, IscrizioneAbbonamentoEntity::class, IscrizionePianoAPuntiEntity::class, LogAccessoEntity::class, CertificatoMedicoEntity::class,  SalaAbbonamentoEntity::class, CorsoAbbonamentoEntity::class],
-    version = 1,
+        AbbonamentoEntity::class, PianoAPuntiEntity::class, IscrizioneAbbonamentoEntity::class, IscrizionePianoAPuntiEntity::class, LogAccessoEntity::class, CertificatoMedicoEntity::class,  SalaAbbonamentoEntity::class, CorsoAbbonamentoEntity::class,
+        PagamentoEntity::class, ServizioPianoEntity::class],
+    version = 2,
     exportSchema = true
 )
 @ColumnTypeConverters(Converters::class)
@@ -24,6 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun salaDao(): SalaDao
     abstract fun userDao(): UserDao
     abstract fun corsoDao(): CorsoDao
+    abstract fun receptionDao(): ReceptionDao
     abstract fun catalogoDao(): CatalogoDao
     abstract fun fasciaOrariaDao(): FasciaOrariaDao
     abstract fun certificatoMedicoDao(): CertificatoMedicoDAO
@@ -36,6 +38,7 @@ abstract class AppDatabase : RoomDatabase() {
                 name =  "fitslot.db",
                 factory = AppDatabaseConstructor::initialize
             )
+                .addMigrations(migrazioneReception)
                 .setDriver(BundledSQLiteDriver())
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .addCallback(object : RoomDatabase.Callback() {

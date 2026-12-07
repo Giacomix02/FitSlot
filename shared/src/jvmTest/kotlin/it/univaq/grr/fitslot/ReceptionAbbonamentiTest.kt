@@ -1,0 +1,148 @@
+package it.univaq.grr.fitslot
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.*
+import it.univaq.grr.fitslot.data.local.dao.CostoServizio
+import it.univaq.grr.fitslot.data.local.dao.verificaAccesso
+import it.univaq.grr.fitslot.data.local.entity.*
+import it.univaq.grr.fitslot.domain.models.Ruolo
+import it.univaq.grr.fitslot.ui.screens.LogIngresso.AbbonamentiIscrittoDialog
+import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertContains
+import kotlinx.coroutines.runBlocking
+
+@OptIn(ExperimentalTestApi::class)
+class ReceptionAbbonamentiTest {
+    @Test
+    fun assegnaControllaERegistraRateDallaSchermata() {
+        val db = creaDbInMemoria()
+        try {
+            val dao = db.receptionDao()
+            runBlocking {
+                inserisciIscritto(db)
+                db.catalogoDao().inserisciPianoAPunti(PianoAPuntiEntity(1, "Dieci ingressi", "dieci ingressi", 7000, 10))
+                db.salaDao().inserisci(SalaEntity(1, "Pesi", 10))
+            }
+            runComposeUiTest {
+                setContent { MaterialTheme { AbbonamentiIscrittoDialog(1, {}, certificatoValido = true, dao = dao) } }
+
+                fun attendi(testo: String) {
+                    waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(testo).fetchSemanticsNodes().isNotEmpty() }
+                }
+
+                attendi("Nessun abbonamento a ingressi")
+                onNodeWithText("Assegna piano").performClick()
+                onNodeWithText("Piano a catalogo").performClick()
+                onNodeWithText("Dieci ingressi").performClick()
+                onNodeWithText("Servizio da includere").performClick()
+                onNodeWithText("Sala: Pesi").performClick()
+                onNodeWithText("Costo in ingressi").performTextInput("6")
+                onNodeWithText("Includi servizio").performScrollTo().performClick()
+                onNodeWithText("Conferma assegnazione").performScrollTo().performClick()
+                attendi("Ingressi residui: 10")
+                onNodeWithText("Sala: Pesi · 6 ingressi").assertExists()
+
+                onNodeWithText("Servizio", substring = false).performScrollTo().performClick()
+                onNodeWithText("Sala: Pesi", substring = false).performClick()
+                onNodeWithText("Saldo sufficiente").assertExists()
+                onNodeWithText("Verifica accesso").performScrollTo().performClick()
+                attendi("Accesso consentito")
+                onNodeWithText("Registra accesso al servizio").performScrollTo().performClick()
+                attendi("Ingressi residui: 4")
+                onNodeWithText("Saldo insufficiente").assertExists()
+                onNodeWithText("Verifica accesso").performScrollTo().performClick()
+                attendi("Accesso non consentito: ingressi insufficienti")
+
+                onNodeWithText("Importo in euro").performScrollTo().performTextInput("30")
+                onNodeWithText("Registra pagamento").performScrollTo().performClick()
+                attendi("Pagato: 30,00 € · Da pagare: 40,00 €")
+
+                onNodeWithText("Importo in euro").performScrollTo().performTextInput("41")
+                onNodeWithText("Registra pagamento").performScrollTo().performClick()
+                attendi("Inserisci un importo positivo che non superi il residuo")
+                onNodeWithText("Pagato: 30,00 € · Da pagare: 40,00 €").assertExists()
+
+                onNodeWithText("41").performTextReplacement("40")
+                onNodeWithText("Registra pagamento").performScrollTo().performClick()
+                attendi("Pagato: 70,00 € · Da pagare: 0,00 €")
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun accessoNegatoSeIlSaldoNonBastaEPagamentiInvalidiRifiutati() = runBlocking {
+        val db = creaDbInMemoria()
+        try {
+            inserisciIscritto(db)
+            db.catalogoDao().inserisciPianoAPunti(PianoAPuntiEntity(1, "Ingresso", "ingresso", 7000, 1))
+            db.salaDao().inserisci(SalaEntity(1, "Pesi", 10))
+            val dao = db.receptionDao()
+            val ora = System.currentTimeMillis()
+            val sala = dao.servizi().single()
+            dao.assegna(1, dao.piani().single(), listOf(CostoServizio(sala, 2)), ora)
+            val iscrizione = dao.iscrizioni(1).single()
+
+            assertContains(dao.verificaAccesso(1, iscrizione, sala, ora), "ingressi insufficienti")
+            assertFailsWith<IllegalArgumentException> { dao.registraPagamento(1, iscrizione, 0, ora) }
+            assertFailsWith<IllegalArgumentException> { dao.registraPagamento(1, iscrizione, -1, ora) }
+            assertEquals(0L, dao.totalePagato(1, iscrizione.id, true))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun verificaCorsoInFasciaEAbbonamentoScaduto() = runBlocking {
+        val db = creaDbInMemoria()
+        try {
+            inserisciIscritto(db)
+            val dao = db.receptionDao()
+            db.catalogoDao().inserisciAbbonamento(AbbonamentoEntity(1, "Mensile", "mensile", 7000, 30))
+            val adesso = java.time.LocalDateTime.of(2026, 12, 7, 12, 0)
+            val ora = adesso.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            db.fasciaOrariaDao().insertAll(FasciaOrariaEntity(1, "2026-12-07T11:00", "2026-12-07T13:00"))
+            db.corsoDao().insertAll(CorsoEntity(1, "Pilates", 1, 1))
+            db.catalogoDao().associaCorsi(listOf(CorsoAbbonamentoEntity(1, 1)))
+            dao.assegna(1, dao.piani().single(), emptyList(), ora)
+            val iscrizione = dao.iscrizioni(1).single()
+            val corso = dao.servizi().single()
+
+            assertEquals("Accesso consentito", dao.verificaAccesso(1, iscrizione, corso, ora))
+            assertContains(dao.verificaAccesso(1, iscrizione, corso, ora + 7_200_000), "fuori dalla fascia")
+            assertContains(dao.verificaAccesso(1, iscrizione, corso, ora + 31 * 86_400_000L), "fuori validità")
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun gliIngressiPrenotatiNonSonoDisponibili() = runBlocking {
+        val db = creaDbInMemoria()
+        try {
+            inserisciIscritto(db)
+            db.catalogoDao().inserisciPianoAPunti(PianoAPuntiEntity(1, "Ingressi", "ingressi", 7000, 10))
+            val dao = db.receptionDao()
+            dao.inserisciPiano(IscrizionePianoAPuntiEntity(1, 1, ingressiResidui = 10, ingressiPrenotati = 2))
+
+            assertEquals(8, dao.iscrizioni(1).single().residui)
+            assertEquals(0, dao.scalaIngressi(1, 1, 9))
+            assertEquals(1, dao.scalaIngressi(1, 1, 8))
+            assertEquals(0, dao.iscrizioni(1).single().residui)
+        } finally {
+            db.close()
+        }
+    }
+
+    private suspend fun inserisciIscritto(db: it.univaq.grr.fitslot.data.local.AppDatabase) {
+        db.userDao().insertUser(UserEntity(
+            id = 1, email = "test", password = "", salt = "", username = "test",
+            nome = "Mario", cognome = "", dataNascita = "", telefono = "", indirizzo = "",
+            citta = "", emailContatto = "", ruolo = Ruolo.ISCRITTO
+        ))
+    }
+}

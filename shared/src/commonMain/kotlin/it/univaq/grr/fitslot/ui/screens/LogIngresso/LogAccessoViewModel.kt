@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 
 data class LogAccessoScreenState(
     val showCertificato: Boolean = false,
+    val certificatoUtenteId: Long? = null,
     val isCertificatoValido: Boolean = false,
     val certificatoImage: ImageBitmap? = null,
     val certificatoScadenza: String? = null

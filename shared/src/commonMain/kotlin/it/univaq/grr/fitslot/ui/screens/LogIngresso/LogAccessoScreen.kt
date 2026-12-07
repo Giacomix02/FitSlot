@@ -8,7 +8,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
+import it.univaq.grr.fitslot.domain.models.Ruolo
+import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -46,6 +48,15 @@ fun LogAccessoScreen(
     viewModel: LogAccessoViewModel = viewModel(factory = logAccessoViewModelFactory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var mostraAbbonamenti by remember { mutableStateOf(false) }
+    val iscritto = viewModel.selectedUser.value
+    if (mostraAbbonamenti && iscritto != null) {
+        AbbonamentiIscrittoDialog(
+            iscritto.id,
+            onClose = { mostraAbbonamenti = false },
+            certificatoValido = uiState.certificatoUtenteId == iscritto.id && uiState.isCertificatoValido
+        )
+    }
     Column(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.primaryContainer)
@@ -83,6 +94,9 @@ fun LogAccessoScreen(
             keyboardActions = KeyboardActions (onDone = { logIngresso(viewModel, navController) })  ,
         )
 
+        if (iscritto != null && GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)) {
+            Button(onClick = { mostraAbbonamenti = true }) { Text("Abbonamenti dell’iscritto") }
+        }
         if (uiState.showCertificato){
             VisualizzazioneCertificatoMedico(uiState.certificatoImage, uiState.certificatoScadenza, !uiState.isCertificatoValido)
         }
