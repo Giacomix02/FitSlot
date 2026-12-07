@@ -1,13 +1,16 @@
 package it.univaq.grr.fitslot.domain.models
 
+import it.univaq.grr.fitslot.data.local.entity.FasciaOrariaEntity
+import it.univaq.grr.fitslot.domain.models.generic.DomainModel
 import java.time.Duration
 import java.time.LocalDateTime
 
 data class FasciaOraria(
-    val id: Long = 0,
+    override val id: Long = 0,
     var orarioInizio: LocalDateTime = LocalDateTime.now(),
-    var orarioFine: LocalDateTime = LocalDateTime.now().plusHours(2)
-) {
+    var orarioFine: LocalDateTime = LocalDateTime.now().plusHours(2),
+
+) : DomainModel(id){
     val durata: Int
         get() = Duration.between(orarioInizio, orarioFine).toMinutes().toInt()
 
@@ -27,6 +30,10 @@ data class FasciaOraria(
         // Define the global constraint here
         // Example: Max duration is 4 hours
         const val DURATA_MASSIMA_ORE = 4
+    }
+
+    override fun toEntity(): FasciaOrariaEntity {
+        return FasciaOrariaEntity(this.id, this.orarioInizio.toString(), this.orarioFine.toString())
     }
 
 }
