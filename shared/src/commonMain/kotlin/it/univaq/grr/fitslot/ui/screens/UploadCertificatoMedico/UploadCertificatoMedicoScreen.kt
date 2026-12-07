@@ -27,7 +27,8 @@ private val certificatoViewModelFactory = viewModelFactory {
     initializer {
         val database = AppDatabase.create()
         val certificatoDao = database.certificatoMedicoDao()
-        val certificatoRepository = CertificatoMedicoRepositoryImpl(certificatoDao)
+        val userDao = database.userDao()
+        val certificatoRepository = CertificatoMedicoRepositoryImpl(certificatoDao, userDao)
         UploadCertificatoMedicoScreenViewModel(certificatoRepository)
     }
 }

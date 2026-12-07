@@ -55,4 +55,47 @@ actual object EmailSender{
                 Transport.send(message)
             }
         }
+
+
+    actual suspend fun sendScadenzaCertificatoMedicoIscritto(toEmail: String, username: String, senderEmail: String, appPassword: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val props = Properties().apply {
+                    put("mail.smtp.host", "smtp.gmail.com")
+                    put("mail.smtp.port", "587")
+                    put("mail.smtp.auth", "true")
+                    put("mail.smtp.starttls.enable", "true")
+                    put("mail.smtp.starttls.required", "true")
+                    // Timeout per evitare che rimanga appeso in caso di problemi di rete
+                    put("mail.smtp.connectiontimeout", "5000")
+                    put("mail.smtp.timeout", "5000")
+                }
+
+                val session = Session.getInstance(props, object : Authenticator() {
+                    override fun getPasswordAuthentication(): PasswordAuthentication {
+                        return PasswordAuthentication(senderEmail, appPassword)
+                    }
+                })
+
+                val message = MimeMessage(session).apply {
+                    setFrom(InternetAddress(senderEmail, "FitSlot"))
+                    setRecipient(Message.RecipientType.TO, InternetAddress(toEmail))
+                    subject = "Reminder scadenza Certificato Medico"
+                    setText(
+                        """
+                        Ciao $username,
+                        
+                        Il tuo certificato medico sta per scadere
+                        
+                        Cordiali saluti,
+                        Il Team di FitSlot
+                        """.trimIndent(),
+                        "UTF-8"
+                    )
+                }
+
+                Transport.send(message)
+            }
+        }
+
 }

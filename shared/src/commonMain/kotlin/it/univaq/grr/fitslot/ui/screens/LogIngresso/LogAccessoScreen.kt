@@ -35,7 +35,7 @@ private val logAccessoViewModelFactory = viewModelFactory {
         val certificatoMedicoDAO = database.certificatoMedicoDao()
         val logAccessoRepository = LogAccessoRepositoryImpl(accessoDao)
         val userRepository = UserRepositoryImpl(userDao)
-        val certificatoMedicoRepository = CertificatoMedicoRepositoryImpl(certificatoMedicoDAO)
+        val certificatoMedicoRepository = CertificatoMedicoRepositoryImpl(certificatoMedicoDAO, userDao)
         LogAccessoViewModel(MediaStorage(), logAccessoRepository, userRepository, certificatoMedicoRepository)
     }
 }

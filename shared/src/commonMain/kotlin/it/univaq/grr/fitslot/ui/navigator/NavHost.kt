@@ -36,6 +36,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import it.univaq.grr.fitslot.data.local.LocalStorage
+import it.univaq.grr.fitslot.data.repository.UserRepositoryImpl
 import it.univaq.grr.fitslot.domain.repository.CatalogoRepository
 import it.univaq.grr.fitslot.domain.repository.SalaRepository
 import it.univaq.grr.fitslot.ui.navigator.AppDrawerContent
@@ -177,9 +178,13 @@ fun Navigation(
                     if (GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)) {
                         val vm = viewModel {
                             val db = AppDatabase.create()
-                            CertificatiReceptionViewModel(CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao()))
+                            CertificatiReceptionViewModel(CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao(), db.userDao()),
+                                UserRepositoryImpl(db.userDao()))
                         }
-                        CertificatiReceptionScreen(vm, CertificatoMedicoRepositoryImpl(AppDatabase.create().certificatoMedicoDao())) { navController.popBackStack() }
+                        CertificatiReceptionScreen(vm, CertificatoMedicoRepositoryImpl(
+                            AppDatabase.create().certificatoMedicoDao(),
+                            userDao = AppDatabase.create().userDao()
+                        )) { navController.popBackStack() }
                     } else Column {
                         Text("Accesso riservato alla reception.")
                         TextButton(onClick = { navController.popBackStack() }) { Text("Torna alla Home") }
