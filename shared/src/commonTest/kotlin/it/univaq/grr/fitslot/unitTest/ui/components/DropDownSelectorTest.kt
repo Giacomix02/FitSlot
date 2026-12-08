@@ -18,5 +18,11 @@ class DropDownSelectorTest {
 
     }
 
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `i dropdown e' attivato, e' abilitata la search, vedo se restituisce le voci giuste`() = runComposeUiTest{
+
+    }
+
 
 }
