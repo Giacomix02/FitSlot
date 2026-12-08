@@ -8,6 +8,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.univaq.grr.fitslot.data.exceptions.CertificatoMedicoNonTrovatoException
+import it.univaq.grr.fitslot.domain.models.AccessoServizio
+import it.univaq.grr.fitslot.data.repository.ReceptionRepository
 import it.univaq.grr.fitslot.domain.models.CertificatoMedico
 import it.univaq.grr.fitslot.domain.models.LogAccesso
 import it.univaq.grr.fitslot.domain.models.User
@@ -35,7 +37,8 @@ class LogAccessoViewModel(
     private val mediaStorage: MediaStorage,
     private val logAccessoRepository: LogAccessoRepository,
     private val userRepository: UserRepository,
-    private val certificatoMedicoRepository: CertificatoMedicoRepository
+    private val certificatoMedicoRepository: CertificatoMedicoRepository,
+    private val receptionRepository: ReceptionRepository? = null
 ): ViewModel() {
 
     val selectedUser = mutableStateOf<User?>(null)
@@ -73,7 +76,7 @@ class LogAccessoViewModel(
         textErrore = "Azione non consentita"
     }
 
-    fun onLog(onSuccess: () -> Unit) {
+    fun onLog(accesso: AccessoServizio? = null, onSuccess: () -> Unit) {
         val user = selectedUser.value
 
         if (user == null) {
@@ -83,6 +86,18 @@ class LogAccessoViewModel(
         }
 
         viewModelScope.launch {
+            if (accesso != null && receptionRepository != null) {
+                try {
+                    receptionRepository.registraAccesso(user.id, accesso.iscrizione, accesso.servizio, System.currentTimeMillis())
+                    onSuccess()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = true
+                    textErrore = e.message ?: "Errore durante la registrazione"
+                }
+                return@launch
+            }
             val result = logAccessoRepository.insertAccesso(
                 LogAccesso(
                     user = user,

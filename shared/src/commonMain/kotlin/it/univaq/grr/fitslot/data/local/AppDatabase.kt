@@ -25,7 +25,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun salaDao(): SalaDao
     abstract fun userDao(): UserDao
     abstract fun corsoDao(): CorsoDao
-    abstract fun receptionDao(): ReceptionDao
+    abstract fun iscrizioneDao(): IscrizioneDao
+    abstract fun pagamentoDao(): PagamentoDao
     abstract fun catalogoDao(): CatalogoDao
     abstract fun fasciaOrariaDao(): FasciaOrariaDao
     abstract fun certificatoMedicoDao(): CertificatoMedicoDAO

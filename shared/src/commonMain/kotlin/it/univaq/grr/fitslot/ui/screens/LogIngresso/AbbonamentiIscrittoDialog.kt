@@ -7,8 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import it.univaq.grr.fitslot.data.local.AppDatabase
-import it.univaq.grr.fitslot.data.local.dao.*
+import it.univaq.grr.fitslot.domain.models.*
 import it.univaq.grr.fitslot.ui.components.DropDownSelector
 import it.univaq.grr.fitslot.utils.prezzoInCentesimi
 import kotlinx.coroutines.CancellationException
@@ -18,8 +17,8 @@ import kotlinx.coroutines.launch
 internal fun AbbonamentiIscrittoDialog(
     utente: Long,
     onClose: () -> Unit,
-    certificatoValido: Boolean = false,
-    dao: ReceptionDao = AppDatabase.create().receptionDao()
+    viewModel: AbbonamentiIscrittoViewModel,
+    onAccessoVerificato: (AccessoServizio?) -> Unit
 ) {
     var piani by remember { mutableStateOf(emptyList<PianoReception>()) }
     var iscrizioni by remember { mutableStateOf(emptyList<IscrizioneReception>()) }
@@ -40,20 +39,17 @@ internal fun AbbonamentiIscrittoDialog(
     val scelto = iscrizione
 
     LaunchedEffect(utente, aggiornamento) {
-        piani = dao.piani()
-        iscrizioni = dao.iscrizioni(utente)
-        servizi = dao.servizi()
+        piani = viewModel.piani()
+        iscrizioni = viewModel.iscrizioni(utente)
+        servizi = viewModel.servizi()
     }
     val inclusi by produceState(emptyList<CostoServizio>(), scelto, servizi) {
         value = if (scelto?.aIngressi == true) {
-            dao.costi(utente, scelto.id).mapNotNull { costoSalvato ->
-                servizi.firstOrNull { it.id == costoSalvato.servizioId && it.corso == costoSalvato.corso }
-                    ?.let { CostoServizio(it, costoSalvato.costoIngressi) }
-            }
+            viewModel.serviziInclusi(utente, scelto.id)
         } else emptyList()
     }
     LaunchedEffect(utente, scelto, aggiornamento) {
-        pagato = if (scelto == null) 0 else dao.totalePagato(utente, scelto.id, scelto.aIngressi)
+        pagato = if (scelto == null) 0 else viewModel.totalePagato(utente, scelto)
     }
 
     fun esegui(azione: suspend () -> Unit) {
@@ -102,10 +98,9 @@ internal fun AbbonamentiIscrittoDialog(
                     val daAssegnare = piano
                     Button(enabled = daAssegnare != null && !inCorso, onClick = {
                         if (daAssegnare != null) esegui {
-                            dao.assegna(utente, daAssegnare, costi.map { CostoServizio(it.key, it.value.toInt()) },
-                                System.currentTimeMillis())
+                            viewModel.assegna(utente, daAssegnare, costi.map { CostoServizio(it.key, it.value.toInt()) })
                             aggiornamento++
-                            iscrizione = dao.iscrizioni(utente).first {
+                            iscrizione = viewModel.iscrizioni(utente).first {
                                 it.id == daAssegnare.id && it.aIngressi == daAssegnare.aIngressi
                             }
                             servizio = null
@@ -115,14 +110,14 @@ internal fun AbbonamentiIscrittoDialog(
                     }) { Text("Conferma assegnazione") }
                 } else {
                     if (iscrizioni.none { it.aIngressi }) Text("Nessun abbonamento a ingressi")
-                    DropDownSelector(iscrizioni, scelto, { iscrizione = it; servizio = null; risultato = ""; importo = "" },
+                    DropDownSelector(iscrizioni, scelto, { iscrizione = it; servizio = null; risultato = ""; importo = ""; onAccessoVerificato(null) },
                         "Abbonamento assegnato", itemLabel = { it.nome })
                     if (scelto != null) {
                         if (scelto.aIngressi) {
                             Text(scelto.residui?.let { "Ingressi residui: $it" } ?: "Saldo ingressi non disponibile")
                             inclusi.forEach { Text("${it.servizio.etichetta()} · ${it.costo} ingressi") }
                         }
-                        DropDownSelector(servizi, servizio, { servizio = it; risultato = "" },
+                        DropDownSelector(servizi, servizio, { servizio = it; risultato = ""; onAccessoVerificato(null) },
                             "Servizio", itemLabel = { it.etichetta() })
                         val daVerificare = servizio
                         val costoSelezionato = inclusi.firstOrNull { it.servizio == daVerificare }?.costo
@@ -131,29 +126,20 @@ internal fun AbbonamentiIscrittoDialog(
                         }
                         Button(enabled = daVerificare != null && !inCorso, onClick = {
                             if (daVerificare != null) esegui {
-                                risultato = dao.verificaAccesso(utente, scelto, daVerificare, System.currentTimeMillis())
+                                val accesso = AccessoServizio(scelto, daVerificare)
+                                risultato = viewModel.verificaAccesso(utente, accesso)
+                                onAccessoVerificato(accesso.takeIf { risultato == "Accesso consentito" })
                             }
                         }) { Text("Verifica accesso") }
                         if (risultato.isNotBlank()) Text(risultato)
-                        if (risultato == "Accesso consentito" && daVerificare != null) {
-                            if (!certificatoValido) Text("Per registrare l’accesso serve un certificato valido")
-                            Button(enabled = certificatoValido && !inCorso, onClick = {
-                                esegui {
-                                    dao.registraAccesso(utente, scelto, daVerificare, System.currentTimeMillis())
-                                    iscrizione = dao.iscrizioni(utente).first {
-                                        it.id == scelto.id && it.aIngressi == scelto.aIngressi
-                                    }
-                                    aggiornamento++
-                                    risultato = ""
-                                    messaggio = "Accesso registrato"
-                                }
-                            }) { Text("Registra accesso al servizio") }
+                        if (risultato == "Accesso consentito") {
+                            Text("Per registrare l’accesso, torna alla schermata Registra ingresso")
                         }
                         Text("Pagato: ${euro(pagato)} · Da pagare: ${euro(scelto.prezzo - pagato)}")
                         OutlinedTextField(importo, { importo = it }, label = { Text("Importo in euro") }, singleLine = true)
                         Button(enabled = !inCorso, onClick = {
                             esegui {
-                                dao.registraPagamento(utente, scelto, prezzoInCentesimi(importo) ?: 0, System.currentTimeMillis())
+                                viewModel.registraPagamento(utente, scelto, prezzoInCentesimi(importo) ?: 0)
                                 importo = ""
                                 aggiornamento++
                                 messaggio = "Pagamento registrato"

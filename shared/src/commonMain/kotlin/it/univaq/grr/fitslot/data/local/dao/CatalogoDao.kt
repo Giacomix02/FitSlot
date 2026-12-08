@@ -1,5 +1,7 @@
 package it.univaq.grr.fitslot.data.local.dao
 
+import it.univaq.grr.fitslot.domain.models.PianoReception
+import it.univaq.grr.fitslot.domain.models.ServizioReception
 import androidx.room3.*
 import it.univaq.grr.fitslot.data.local.entity.*
 import kotlinx.coroutines.flow.Flow
@@ -116,4 +118,24 @@ abstract class CatalogoDao {
 
     @Insert
     abstract suspend fun associaPianoAPunti(iscrizione: IscrizionePianoAPuntiEntity)
+    @Query("""
+        SELECT id, nome, prezzoCentesimi AS prezzo, durataGiorni AS durata, 0 AS ingressi, 0 AS aIngressi FROM abbonamenti
+        UNION ALL
+        SELECT id, nome, prezzoCentesimi, 0, ingressiInclusi, 1 FROM piani_a_punti
+        ORDER BY nome
+    """)
+    abstract suspend fun piani(): List<PianoReception>
+
+    @Query("SELECT id, nome, 0 AS corso, NULL AS fasciaId FROM sale UNION ALL SELECT id, name, 1, fasciaOrariaId FROM corso ORDER BY nome")
+    abstract suspend fun servizi(): List<ServizioReception>
+
+    @Query("SELECT * FROM fascia_oraria WHERE id = :id")
+    abstract suspend fun fasciaServizio(id: Long): FasciaOrariaEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM sale_abbonamenti WHERE abbonamentoId = :piano AND salaId = :servizio)")
+    abstract suspend fun includeSala(piano: Long, servizio: Long): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM corsi_abbonamenti WHERE abbonamentoId = :piano AND corsoId = :servizio)")
+    abstract suspend fun includeCorso(piano: Long, servizio: Long): Boolean
+
 }

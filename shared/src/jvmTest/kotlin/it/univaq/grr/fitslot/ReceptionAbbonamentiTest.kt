@@ -2,8 +2,10 @@ package it.univaq.grr.fitslot
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.*
-import it.univaq.grr.fitslot.data.local.dao.CostoServizio
-import it.univaq.grr.fitslot.data.local.dao.verificaAccesso
+import it.univaq.grr.fitslot.domain.models.CostoServizio
+import it.univaq.grr.fitslot.domain.models.AccessoServizio
+import it.univaq.grr.fitslot.data.repository.ReceptionRepository
+import it.univaq.grr.fitslot.ui.screens.LogIngresso.AbbonamentiIscrittoViewModel
 import it.univaq.grr.fitslot.data.local.entity.*
 import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.ui.screens.LogIngresso.AbbonamentiIscrittoDialog
@@ -20,14 +22,16 @@ class ReceptionAbbonamentiTest {
     fun assegnaControllaERegistraRateDallaSchermata() {
         val db = creaDbInMemoria()
         try {
-            val dao = db.receptionDao()
+            val dao = ReceptionRepository(db)
             runBlocking {
                 inserisciIscritto(db)
                 db.catalogoDao().inserisciPianoAPunti(PianoAPuntiEntity(1, "Dieci ingressi", "dieci ingressi", 7000, 10))
                 db.salaDao().inserisci(SalaEntity(1, "Pesi", 10))
             }
+            val viewModel = AbbonamentiIscrittoViewModel(dao)
+            var accessoVerificato: AccessoServizio? = null
             runComposeUiTest {
-                setContent { MaterialTheme { AbbonamentiIscrittoDialog(1, {}, certificatoValido = true, dao = dao) } }
+                setContent { MaterialTheme { AbbonamentiIscrittoDialog(1, {}, viewModel) { accessoVerificato = it } } }
 
                 fun attendi(testo: String) {
                     waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(testo).fetchSemanticsNodes().isNotEmpty() }
@@ -50,11 +54,8 @@ class ReceptionAbbonamentiTest {
                 onNodeWithText("Saldo sufficiente").assertExists()
                 onNodeWithText("Verifica accesso").performScrollTo().performClick()
                 attendi("Accesso consentito")
-                onNodeWithText("Registra accesso al servizio").performScrollTo().performClick()
-                attendi("Ingressi residui: 4")
-                onNodeWithText("Saldo insufficiente").assertExists()
-                onNodeWithText("Verifica accesso").performScrollTo().performClick()
-                attendi("Accesso non consentito: ingressi insufficienti")
+                val accesso = checkNotNull(accessoVerificato)
+                onNodeWithText("Registra accesso al servizio").assertDoesNotExist()
 
                 onNodeWithText("Importo in euro").performScrollTo().performTextInput("30")
                 onNodeWithText("Registra pagamento").performScrollTo().performClick()
@@ -68,6 +69,12 @@ class ReceptionAbbonamentiTest {
                 onNodeWithText("41").performTextReplacement("40")
                 onNodeWithText("Registra pagamento").performScrollTo().performClick()
                 attendi("Pagato: 70,00 € · Da pagare: 0,00 €")
+                runBlocking {
+                    val ora = System.currentTimeMillis()
+                    dao.registraAccesso(1, accesso.iscrizione, accesso.servizio, ora)
+                    assertEquals(4, dao.iscrizioni(1).single().residui)
+                    assertContains(dao.verificaAccesso(1, accesso.iscrizione, accesso.servizio, ora), "ingressi insufficienti")
+                }
             }
         } finally {
             db.close()
@@ -81,7 +88,7 @@ class ReceptionAbbonamentiTest {
             inserisciIscritto(db)
             db.catalogoDao().inserisciPianoAPunti(PianoAPuntiEntity(1, "Ingresso", "ingresso", 7000, 1))
             db.salaDao().inserisci(SalaEntity(1, "Pesi", 10))
-            val dao = db.receptionDao()
+            val dao = ReceptionRepository(db)
             val ora = System.currentTimeMillis()
             val sala = dao.servizi().single()
             dao.assegna(1, dao.piani().single(), listOf(CostoServizio(sala, 2)), ora)
@@ -101,7 +108,7 @@ class ReceptionAbbonamentiTest {
         val db = creaDbInMemoria()
         try {
             inserisciIscritto(db)
-            val dao = db.receptionDao()
+            val dao = ReceptionRepository(db)
             db.catalogoDao().inserisciAbbonamento(AbbonamentoEntity(1, "Mensile", "mensile", 7000, 30))
             val adesso = java.time.LocalDateTime.of(2026, 12, 7, 12, 0)
             val ora = adesso.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -126,12 +133,12 @@ class ReceptionAbbonamentiTest {
         try {
             inserisciIscritto(db)
             db.catalogoDao().inserisciPianoAPunti(PianoAPuntiEntity(1, "Ingressi", "ingressi", 7000, 10))
-            val dao = db.receptionDao()
-            dao.inserisciPiano(IscrizionePianoAPuntiEntity(1, 1, ingressiResidui = 10, ingressiPrenotati = 2))
+            val dao = ReceptionRepository(db)
+            db.iscrizioneDao().inserisciPiano(IscrizionePianoAPuntiEntity(1, 1, ingressiResidui = 10, ingressiPrenotati = 2))
 
             assertEquals(8, dao.iscrizioni(1).single().residui)
-            assertEquals(0, dao.scalaIngressi(1, 1, 9))
-            assertEquals(1, dao.scalaIngressi(1, 1, 8))
+            assertEquals(0, db.iscrizioneDao().scalaIngressi(1, 1, 9))
+            assertEquals(1, db.iscrizioneDao().scalaIngressi(1, 1, 8))
             assertEquals(0, dao.iscrizioni(1).single().residui)
         } finally {
             db.close()
