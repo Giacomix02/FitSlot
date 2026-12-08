@@ -79,7 +79,49 @@ val jacocoTestReportTask = tasks.register<JacocoReport>("jacocoTestReport") {
         html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/jacocoTestReport/html"))
         xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/jacocoTestReport/jacocoTestReport.xml"))
     }
-    val mainClasses = fileTree(layout.buildDirectory.dir("classes/kotlin/jvm/main"))
+    // Cartelle che contengono almeno un sorgente scritto a mano.
+    // Si mappano a pattern sulla singola cartella ("pkg/*.class") e non a "pkg/**":
+    // altrimenti il package radice (es. it/univaq/grr/fitslot) includerebbe
+    // ricorsivamente anche eventuali sottocartelle di codice generato.
+    val handwrittenSourcePackages = listOf(
+        file("src/commonMain/kotlin"),
+        file("src/jvmMain/kotlin"),
+    )
+        .filter { it.isDirectory }
+        .flatMap { root ->
+            root.walkTopDown()
+                .filter { it.isFile && it.extension in listOf("kt", "java") }
+                .map { it.parentFile.relativeTo(root).invariantSeparatorsPath }
+                .toList()
+        }
+        .toSet()
+
+    val mainClasses = fileTree(layout.buildDirectory.dir("classes/kotlin/jvm/main")) {
+        // 1) Whitelist: solo classi nei package che hanno sorgenti in src/**
+        val includePatterns = handwrittenSourcePackages
+            .map { pkg -> if (pkg.isEmpty()) "*.class" else "$pkg/*.class" }
+        if (includePatterns.isNotEmpty()) include(includePatterns)
+
+        // 2) Blacklist: classi generate che vivono dentro i package scritti a mano
+        exclude(
+            "**/*_Impl*",                  // Room: *Dao_Impl, AppDatabase_Impl
+            "**/AppDatabaseConstructor*",  // Room / KSP
+            "**/ComposableSingletons*",    // Compose Compiler
+            "fitslot/shared/generated/**", // Compose Multiplatform Resources (già fuori dal whitelist)
+            "**/domain/repository/**"
+        )
+
+        // 3) Classi sintetizzate dal compilatore Kotlin per lambda e anonime.
+        //    Il nome termina con "$" + numero (es. FooKt$Foo$2$1): si enumerano
+        //    i suffissi numerici perché i glob Ant non supportano classi di caratteri.
+        exclude(
+            (0..99).map { "**/*\$$it.class" } + listOf(
+                "**/*\$lambda\$*",     // lambda "nominate"
+                "**/*\$\$inlined\$*",  // funzioni inline
+                "**/*\$WhenMappings*", // artefatto del "when" su enum
+            )
+        )
+    }
     val mainSources = files("src/commonMain/kotlin", "src/jvmMain/kotlin")
     classDirectories.setFrom(mainClasses)
     sourceDirectories.setFrom(mainSources)
