@@ -1,6 +1,7 @@
 package it.univaq.grr.fitslot
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import it.univaq.grr.fitslot.domain.models.CostoServizio
 import it.univaq.grr.fitslot.domain.models.AccessoServizio
@@ -8,7 +9,8 @@ import it.univaq.grr.fitslot.data.repository.ReceptionRepository
 import it.univaq.grr.fitslot.ui.screens.LogIngresso.AbbonamentiIscrittoViewModel
 import it.univaq.grr.fitslot.data.local.entity.*
 import it.univaq.grr.fitslot.domain.models.Ruolo
-import it.univaq.grr.fitslot.ui.screens.LogIngresso.AbbonamentiIscrittoDialog
+import it.univaq.grr.fitslot.ui.screens.certificatiReception.AbbonamentiIscrittoDialog
+import it.univaq.grr.fitslot.ui.screens.LogIngresso.VerificaAccesso
 import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,14 +32,23 @@ class ReceptionAbbonamentiTest {
             }
             val viewModel = AbbonamentiIscrittoViewModel(dao)
             var accessoVerificato: AccessoServizio? = null
+            val mostraPagamenti = mutableStateOf(true)
             runComposeUiTest {
-                setContent { MaterialTheme { AbbonamentiIscrittoDialog(1, {}, viewModel) { accessoVerificato = it } } }
+                setContent {
+                    MaterialTheme {
+                        if (mostraPagamenti.value) {
+                            AbbonamentiIscrittoDialog(1, { mostraPagamenti.value = false }, viewModel)
+                        } else {
+                            VerificaAccesso(1, viewModel, {}) { accessoVerificato = it }
+                        }
+                    }
+                }
 
                 fun attendi(testo: String) {
                     waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(testo).fetchSemanticsNodes().isNotEmpty() }
                 }
 
-                attendi("Nessun abbonamento a ingressi")
+                attendi("Nessun abbonamento assegnato")
                 onNodeWithText("Assegna piano").performClick()
                 onNodeWithText("Piano a catalogo").performClick()
                 onNodeWithText("Dieci ingressi").performClick()
@@ -46,16 +57,8 @@ class ReceptionAbbonamentiTest {
                 onNodeWithText("Costo in ingressi").performTextInput("6")
                 onNodeWithText("Includi servizio").performScrollTo().performClick()
                 onNodeWithText("Conferma assegnazione").performScrollTo().performClick()
-                attendi("Ingressi residui: 10")
-                onNodeWithText("Sala: Pesi · 6 ingressi").assertExists()
-
-                onNodeWithText("Servizio", substring = false).performScrollTo().performClick()
-                onNodeWithText("Sala: Pesi", substring = false).performClick()
-                onNodeWithText("Saldo sufficiente").assertExists()
-                onNodeWithText("Verifica accesso").performScrollTo().performClick()
-                attendi("Accesso consentito")
-                val accesso = checkNotNull(accessoVerificato)
-                onNodeWithText("Registra accesso al servizio").assertDoesNotExist()
+                attendi("Piano assegnato")
+                onNodeWithText("Verifica accesso").assertDoesNotExist()
 
                 onNodeWithText("Importo in euro").performScrollTo().performTextInput("30")
                 onNodeWithText("Registra pagamento").performScrollTo().performClick()
@@ -69,6 +72,16 @@ class ReceptionAbbonamentiTest {
                 onNodeWithText("41").performTextReplacement("40")
                 onNodeWithText("Registra pagamento").performScrollTo().performClick()
                 attendi("Pagato: 70,00 € · Da pagare: 0,00 €")
+                onNodeWithText("Chiudi").performClick()
+                attendi("Ingressi residui: 10")
+                onNodeWithText("Sala: Pesi · 6 ingressi").assertExists()
+                onNodeWithText("Registra pagamento").assertDoesNotExist()
+                onNodeWithText("Servizio", substring = false).performClick()
+                onNodeWithText("Sala: Pesi", substring = false).performClick()
+                onNodeWithText("Saldo sufficiente").assertExists()
+                onNodeWithText("Verifica accesso").performClick()
+                attendi("Accesso consentito")
+                val accesso = checkNotNull(accessoVerificato)
                 runBlocking {
                     val ora = System.currentTimeMillis()
                     dao.registraAccesso(1, accesso.iscrizione, accesso.servizio, ora)

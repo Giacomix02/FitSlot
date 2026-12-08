@@ -1,4 +1,4 @@
-package it.univaq.grr.fitslot.ui.screens.LogIngresso
+package it.univaq.grr.fitslot.ui.screens.certificatiReception
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import it.univaq.grr.fitslot.domain.models.*
 import it.univaq.grr.fitslot.ui.components.DropDownSelector
+import it.univaq.grr.fitslot.ui.screens.LogIngresso.AbbonamentiIscrittoViewModel
+import it.univaq.grr.fitslot.ui.screens.LogIngresso.etichetta
 import it.univaq.grr.fitslot.utils.prezzoInCentesimi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -17,8 +19,7 @@ import kotlinx.coroutines.launch
 internal fun AbbonamentiIscrittoDialog(
     utente: Long,
     onClose: () -> Unit,
-    viewModel: AbbonamentiIscrittoViewModel,
-    onAccessoVerificato: (AccessoServizio?) -> Unit
+    viewModel: AbbonamentiIscrittoViewModel
 ) {
     var piani by remember { mutableStateOf(emptyList<PianoReception>()) }
     var iscrizioni by remember { mutableStateOf(emptyList<IscrizioneReception>()) }
@@ -31,7 +32,6 @@ internal fun AbbonamentiIscrittoDialog(
     var importo by remember { mutableStateOf("") }
     var pagato by remember { mutableStateOf(0L) }
     var messaggio by remember { mutableStateOf("") }
-    var risultato by remember { mutableStateOf("") }
     var inCorso by remember { mutableStateOf(false) }
     var assegna by remember { mutableStateOf(false) }
     var aggiornamento by remember { mutableIntStateOf(0) }
@@ -42,11 +42,6 @@ internal fun AbbonamentiIscrittoDialog(
         piani = viewModel.piani()
         iscrizioni = viewModel.iscrizioni(utente)
         servizi = viewModel.servizi()
-    }
-    val inclusi by produceState(emptyList<CostoServizio>(), scelto, servizi) {
-        value = if (scelto?.aIngressi == true) {
-            viewModel.serviziInclusi(utente, scelto.id)
-        } else emptyList()
     }
     LaunchedEffect(utente, scelto, aggiornamento) {
         pagato = if (scelto == null) 0 else viewModel.totalePagato(utente, scelto)
@@ -109,32 +104,10 @@ internal fun AbbonamentiIscrittoDialog(
                         }
                     }) { Text("Conferma assegnazione") }
                 } else {
-                    if (iscrizioni.none { it.aIngressi }) Text("Nessun abbonamento a ingressi")
-                    DropDownSelector(iscrizioni, scelto, { iscrizione = it; servizio = null; risultato = ""; importo = ""; onAccessoVerificato(null) },
+                    if (iscrizioni.isEmpty()) Text("Nessun abbonamento assegnato")
+                    DropDownSelector(iscrizioni, scelto, { iscrizione = it; importo = ""; messaggio = "" },
                         "Abbonamento assegnato", itemLabel = { it.nome })
                     if (scelto != null) {
-                        if (scelto.aIngressi) {
-                            Text(scelto.residui?.let { "Ingressi residui: $it" } ?: "Saldo ingressi non disponibile")
-                            inclusi.forEach { Text("${it.servizio.etichetta()} · ${it.costo} ingressi") }
-                        }
-                        DropDownSelector(servizi, servizio, { servizio = it; risultato = ""; onAccessoVerificato(null) },
-                            "Servizio", itemLabel = { it.etichetta() })
-                        val daVerificare = servizio
-                        val costoSelezionato = inclusi.firstOrNull { it.servizio == daVerificare }?.costo
-                        if (costoSelezionato != null && scelto.residui != null) {
-                            Text(if (scelto.residui >= costoSelezionato) "Saldo sufficiente" else "Saldo insufficiente")
-                        }
-                        Button(enabled = daVerificare != null && !inCorso, onClick = {
-                            if (daVerificare != null) esegui {
-                                val accesso = AccessoServizio(scelto, daVerificare)
-                                risultato = viewModel.verificaAccesso(utente, accesso)
-                                onAccessoVerificato(accesso.takeIf { risultato == "Accesso consentito" })
-                            }
-                        }) { Text("Verifica accesso") }
-                        if (risultato.isNotBlank()) Text(risultato)
-                        if (risultato == "Accesso consentito") {
-                            Text("Per registrare l’accesso, torna alla schermata Registra ingresso")
-                        }
                         Text("Pagato: ${euro(pagato)} · Da pagare: ${euro(scelto.prezzo - pagato)}")
                         OutlinedTextField(importo, { importo = it }, label = { Text("Importo in euro") }, singleLine = true)
                         Button(enabled = !inCorso, onClick = {
@@ -154,5 +127,4 @@ internal fun AbbonamentiIscrittoDialog(
     )
 }
 
-private fun ServizioReception.etichetta() = "${if (corso) "Corso" else "Sala"}: $nome"
 private fun euro(centesimi: Long) = "${centesimi / 100},${(centesimi % 100).toString().padStart(2, '0')} €"

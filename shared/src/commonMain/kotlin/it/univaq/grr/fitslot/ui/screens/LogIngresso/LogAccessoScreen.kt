@@ -2,6 +2,8 @@ package it.univaq.grr.fitslot.ui.screens.LogIngresso
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -45,7 +47,7 @@ private val logAccessoViewModelFactory = viewModelFactory {
     }
 }
 
-private val abbonamentiViewModelFactory = viewModelFactory {
+internal val abbonamentiViewModelFactory = viewModelFactory {
     initializer { AbbonamentiIscrittoViewModel(ReceptionRepository(AppDatabase.create())) }
 }
 
@@ -55,22 +57,17 @@ fun LogAccessoScreen(
     viewModel: LogAccessoViewModel = viewModel(factory = logAccessoViewModelFactory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var mostraAbbonamenti by remember { mutableStateOf(false) }
     val iscritto = viewModel.selectedUser.value
     var accessoServizio by remember(iscritto?.id) { mutableStateOf<AccessoServizio?>(null) }
     val certificatoValido = iscritto != null && uiState.certificatoUtenteId == iscritto.id && uiState.isCertificatoValido
-    if (mostraAbbonamenti && iscritto != null) {
-        AbbonamentiIscrittoDialog(
-            iscritto.id,
-            onClose = { mostraAbbonamenti = false },
-            viewModel = viewModel(factory = abbonamentiViewModelFactory),
-            onAccessoVerificato = { accessoServizio = it }
-        )
-    }
+    var servizioDaVerificare by remember(iscritto?.id) { mutableStateOf(false) }
+    val puoRegistrare = certificatoValido && (!servizioDaVerificare || accessoServizio != null)
     Column(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .fillMaxSize(),
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
 
@@ -101,21 +98,30 @@ fun LogAccessoScreen(
             selectedItem = viewModel.selectedUser.value,
             errorMessage = if (viewModel.error) viewModel.textErrore else null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions (onDone = { if (certificatoValido) logIngresso(viewModel, navController, accessoServizio) })  ,
+            keyboardActions = KeyboardActions (onDone = { if (puoRegistrare) logIngresso(viewModel, navController, accessoServizio) })  ,
         )
 
         if (iscritto != null && GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)) {
-            Button(onClick = { mostraAbbonamenti = true }) { Text("Abbonamenti dell’iscritto") }
+            key(iscritto.id) {
+                VerificaAccesso(
+                    utente = iscritto.id,
+                    viewModel = viewModel(factory = abbonamentiViewModelFactory),
+                    onServizioSelezionato = { selezionato ->
+                        servizioDaVerificare = selezionato
+                        accessoServizio = null
+                    },
+                    onAccessoVerificato = { accessoServizio = it }
+                )
+            }
         }
         if (uiState.showCertificato){
             VisualizzazioneCertificatoMedico(uiState.certificatoImage, uiState.certificatoScadenza, !uiState.isCertificatoValido)
         }
-        accessoServizio?.let { Text("Servizio verificato: ${it.servizio.nome}") }
         Button(onClick = {
             logIngresso(viewModel, navController, accessoServizio)
             viewModel.setShowCertificato(false)
         },
-            enabled = certificatoValido) {
+            enabled = puoRegistrare) {
             Text("Registra Ingresso")
         }
     }
