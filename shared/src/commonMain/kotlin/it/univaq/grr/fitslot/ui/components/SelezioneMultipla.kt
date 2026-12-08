@@ -6,8 +6,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 
 @Composable
-fun SelezioneMultipla(label: String, elementi: List<Pair<Long, String>>, selezionati: Set<Long>,
-                     inclusi: Set<Long>, abilitato: Boolean, onSeleziona: (Long) -> Unit) {
+fun SelezioneMultipla(
+    label: String,
+    elementi: List<Pair<Long, String>>,
+    selezionati: Set<Long>,
+    inclusi: Set<Long>,
+    abilitato: Boolean,
+    onSeleziona: (Long) -> Unit
+) {
     var aperto by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { aperto = true }, enabled = abilitato) {
