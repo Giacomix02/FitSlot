@@ -113,7 +113,7 @@ fun UploadCertificatoMedicoScreen(
                             Text(
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center,
-                                text = "Seleziona data di scadeza del certificato",
+                                text = "Seleziona data di scadenza del certificato",
                                 color = MaterialTheme.colorScheme.onPrimaryFixed
                             )
                         }},
