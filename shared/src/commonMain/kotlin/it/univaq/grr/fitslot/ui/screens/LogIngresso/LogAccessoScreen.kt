@@ -61,7 +61,10 @@ fun LogAccessoScreen(
     var accessoServizio by remember(iscritto?.id) { mutableStateOf<AccessoServizio?>(null) }
     val certificatoValido = iscritto != null && uiState.certificatoUtenteId == iscritto.id && uiState.isCertificatoValido
     var servizioDaVerificare by remember(iscritto?.id) { mutableStateOf(false) }
-    val puoRegistrare = certificatoValido && (!servizioDaVerificare || accessoServizio != null)
+    val reception = GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)
+    var abbonamentoAttivo by remember(iscritto?.id) { mutableStateOf(false) }
+    val puoRegistrare = certificatoValido && (!reception || abbonamentoAttivo) &&
+        (!servizioDaVerificare || accessoServizio != null)
     Column(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.primaryContainer)
@@ -110,6 +113,7 @@ fun LogAccessoScreen(
                         servizioDaVerificare = selezionato
                         accessoServizio = null
                     },
+                    onAbbonamentoAttivo = { abbonamentoAttivo = it },
                     onAccessoVerificato = { accessoServizio = it }
                 )
             }

@@ -21,6 +21,28 @@ import kotlinx.coroutines.runBlocking
 @OptIn(ExperimentalTestApi::class)
 class ReceptionAbbonamentiTest {
     @Test
+    fun senzaAbbonamentoLaVerificaNonAbilitaLIngresso() {
+        val db = creaDbInMemoria()
+        try {
+            val viewModel = AbbonamentiIscrittoViewModel(ReceptionRepository(db))
+            var abbonamentoAttivo: Boolean? = null
+            runComposeUiTest {
+                setContent {
+                    MaterialTheme {
+                        VerificaAccesso(1, viewModel, {}, { abbonamentoAttivo = it }, {})
+                    }
+                }
+                waitUntil(timeoutMillis = 5_000) {
+                    onAllNodesWithText("Nessun abbonamento assegnato").fetchSemanticsNodes().isNotEmpty()
+                }
+                assertEquals(false, abbonamentoAttivo)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun assegnaControllaERegistraRateDallaSchermata() {
         val db = creaDbInMemoria()
         try {

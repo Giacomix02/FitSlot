@@ -15,6 +15,7 @@ internal fun VerificaAccesso(
     utente: Long,
     viewModel: AbbonamentiIscrittoViewModel,
     onServizioSelezionato: (Boolean) -> Unit,
+    onAbbonamentoAttivo: (Boolean) -> Unit = {},
     onAccessoVerificato: (AccessoServizio?) -> Unit
 ) {
     var iscrizioni by remember { mutableStateOf(emptyList<IscrizioneReception>()) }
@@ -31,6 +32,7 @@ internal fun VerificaAccesso(
         iscrizioni = viewModel.iscrizioni(utente)
         servizi = viewModel.servizi()
         val ora = System.currentTimeMillis()
+        onAbbonamentoAttivo(iscrizioni.any { it.attivo(ora) })
         iscrizione = iscrizioni.firstOrNull { it.attivo(ora) } ?: iscrizioni.firstOrNull()
         caricamento = false
     }
