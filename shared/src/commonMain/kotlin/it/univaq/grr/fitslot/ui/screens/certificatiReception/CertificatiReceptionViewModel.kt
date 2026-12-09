@@ -32,6 +32,7 @@ class CertificatiReceptionViewModel(private val repository: CertificatoMedicoRep
 
     // null mostra tutti gli iscritti, true gli scaduti, false quelli nell'intervallo.
     fun cerca(scaduti: Boolean?) {
+
         if (inCorso) return
         val inizio = dataScadenza(dal)
         val fine = dataScadenza(al)

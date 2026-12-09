@@ -1,9 +1,6 @@
 package it.univaq.grr.fitslot
 
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import it.univaq.grr.fitslot.data.local.AppDatabase
-import it.univaq.grr.fitslot.data.local.AppDatabaseConstructor
 import it.univaq.grr.fitslot.data.local.entity.CorsoEntity
 import it.univaq.grr.fitslot.data.local.entity.SalaEntity
 import it.univaq.grr.fitslot.data.mapper.toEntity
@@ -11,16 +8,10 @@ import it.univaq.grr.fitslot.data.repository.CorsoRepositoryImpl
 import it.univaq.grr.fitslot.domain.models.Corso
 import it.univaq.grr.fitslot.domain.models.FasciaOraria
 import it.univaq.grr.fitslot.domain.models.Sala
-import kotlinx.coroutines.Dispatchers
+import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDateTime
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 /** Verifica i controlli di disponibilità di una sala nelle fasce orarie (CorsoDao). */
 class CorsoDisponibilitaTest {
@@ -50,11 +41,7 @@ class CorsoDisponibilitaTest {
 
     @BeforeTest
     fun creaDbPerTesting() {
-        database = Room.inMemoryDatabaseBuilder<AppDatabase>(
-            factory = { AppDatabaseConstructor.initialize() })
-            .setDriver(BundledSQLiteDriver())
-            .setQueryCoroutineContext(Dispatchers.IO)
-            .build()
+        database = creaDbInMemoria()
     }
 
     @AfterTest

@@ -1,5 +1,7 @@
 package it.univaq.grr.fitslot.unitTest
 
+import it.univaq.grr.fitslot.data.local.entity.CertificatoMedicoEntity
+import it.univaq.grr.fitslot.data.local.entity.UserEntity
 import it.univaq.grr.fitslot.domain.models.*
 import java.time.LocalDateTime
 
@@ -28,3 +30,25 @@ val fasceOrarie = listOf(
 )
 
 val sala = Sala(0, "salaTest", 1)
+
+fun iscritto(id: Long, nome: String, cognome: String, email: String) = UserEntity(
+    id = id,
+    email = email,
+    password = "",
+    salt = "",
+    username = email.substringBefore('@'),
+    nome = nome,
+    cognome = cognome,
+    dataNascita = "",
+    telefono = "",
+    indirizzo = "",
+    citta = "",
+    emailContatto = email,
+    ruolo = Ruolo.ISCRITTO,
+)
+
+fun certificato(userId: Long, scadenza: String) = CertificatoMedicoEntity(
+    path = "certificato-$userId",
+    scadenza = scadenza,
+    userId = userId,
+)
