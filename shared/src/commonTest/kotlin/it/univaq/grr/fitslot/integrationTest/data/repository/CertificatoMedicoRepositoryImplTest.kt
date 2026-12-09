@@ -110,6 +110,7 @@ class CertificatoMedicoRepositoryImplTest {
             indirizzo = "indirizzo",
             citta = "citta",
             emailContatto = "email",
+            giorniAvvisoScadenzaCertificato = 10,
             ruolo = Ruolo.ISCRITTO
         )
     }

@@ -57,7 +57,7 @@ actual object EmailSender{
         }
 
 
-    actual suspend fun sendScadenzaCertificatoMedicoIscritto(toEmail: String, username: String, senderEmail: String, appPassword: String): Result<Unit> =
+    actual suspend fun sendScadenzaCertificatoMedicoIscritto(toEmail: String, username: String, dataScadenza: String, giorniResidui: Long, senderEmail: String, appPassword: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val props = Properties().apply {
@@ -77,6 +77,8 @@ actual object EmailSender{
                     }
                 })
 
+                val giorni = if (giorniResidui == 1L) "1 giorno" else "$giorniResidui giorni"
+
                 val message = MimeMessage(session).apply {
                     setFrom(InternetAddress(senderEmail, "FitSlot"))
                     setRecipient(Message.RecipientType.TO, InternetAddress(toEmail))
@@ -85,7 +87,8 @@ actual object EmailSender{
                         """
                         Ciao $username,
                         
-                        Il tuo certificato medico sta per scadere
+                        Il tuo certificato medico scade il $dataScadenza (tra $giorni).
+                        Ti invitiamo a rinnovarlo per continuare ad accedere alla struttura.
                         
                         Cordiali saluti,
                         Il Team di FitSlot

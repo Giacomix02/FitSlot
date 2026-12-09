@@ -6,7 +6,7 @@ import java.time.LocalDateTime
 
 /* se serve modificarle fate .copy() */
 
-val utente = User(3, "testEmail", "testPassword", "testUsername", "testName", "testSurname",   "1/1/1970", "000000000", "tes test, 0", "testCittà", "testEmailContatto", Ruolo.ISCRITTO)
+val utente = User(3, "testEmail", "testPassword", "testUsername", "testName", "testSurname",   "1/1/1970", "000000000", "tes test, 0", "testCittà", "testEmailContatto", Ruolo.ISCRITTO, giorniAvvisoScadenzaCertificato = 10)
 
 val dataCur = 1795713395000 //2026-11-26
 val scadenzaVicina = 1796058995000 //2026-11-30

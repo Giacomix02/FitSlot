@@ -50,7 +50,8 @@ interface CertificatoMedicoDAO {
     suspend fun getUsersCertificatoScaduto(): List<UserEntity>
 
 
-    // Prendo tutti gli iscritti con il certificato medico in scadenza fra 11 giorni
+    // Prendo tutti gli iscritti il cui certificato medico scade fra
+    // giorni_avviso_scadenza_certificato giorni da oggi (valore per-utente)
     @Query("""
     SELECT u.* FROM user AS u
     JOIN certificato_medico AS cm
@@ -67,11 +68,11 @@ interface CertificatoMedicoDAO {
     WHERE CASE
         WHEN instr(cm.scadenza, '-') > 0 THEN julianday(cm.scadenza)
         ELSE julianday(CAST(cm.scadenza AS INTEGER) / 1000, 'unixepoch')
-    END >= julianday('now', 'start of day', '+11 days')
+    END >= julianday('now', 'start of day') + u.giorni_avviso_scadenza_certificato
     AND CASE
         WHEN instr(cm.scadenza, '-') > 0 THEN julianday(cm.scadenza)
         ELSE julianday(CAST(cm.scadenza AS INTEGER) / 1000, 'unixepoch')
-    END < julianday('now', 'start of day', '+12 days')
+    END < julianday('now', 'start of day') + u.giorni_avviso_scadenza_certificato + 1
 """)
     suspend fun getUsersCertificatoInScadenza(): List<UserEntity>
 

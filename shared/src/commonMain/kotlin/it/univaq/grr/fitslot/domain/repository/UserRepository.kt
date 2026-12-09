@@ -12,4 +12,8 @@ interface UserRepository {
 
     suspend fun getAllIscritti(): List<User>
 
+    suspend fun getGiorniAvvisoScadenzaCertificato(id: Long): Long
+
+    suspend fun updateGiorniAvvisoScadenzaCertificato(id: Long, giorni: Long): Int
+
 }

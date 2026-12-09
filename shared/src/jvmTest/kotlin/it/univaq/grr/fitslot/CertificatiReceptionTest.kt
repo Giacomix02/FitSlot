@@ -24,9 +24,9 @@ class CertificatiReceptionTest {
         db = creaDbInMemoria()
         certificatoMedicoRepositoryImpl = CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao(), db.userDao())
         userRepository = UserRepositoryImpl(db.userDao())
-        db.userDao().insertUser(UserEntity(1, "uno@test.it", "", "", "uno", "Anna", "Rossi", "", "", "", "", "", Ruolo.ISCRITTO))
-        db.userDao().insertUser(UserEntity(2, "due@test.it", "", "", "due", "Luca", "Verdi", "", "", "", "", "", Ruolo.ISCRITTO))
-        db.userDao().insertUser(UserEntity(3, "tre@test.it", "", "", "tre", "Sara", "Bianchi", "", "", "", "", "", Ruolo.ISCRITTO))
+        db.userDao().insertUser(UserEntity(1, "uno@test.it", "", "", "uno", "Anna", "Rossi", "", "", "", "", 10,"",Ruolo.ISCRITTO))
+        db.userDao().insertUser(UserEntity(2, "due@test.it", "", "", "due", "Luca", "Verdi", "", "", "", "", 10, "",Ruolo.ISCRITTO))
+        db.userDao().insertUser(UserEntity(3, "tre@test.it", "", "", "tre", "Sara", "Bianchi", "", "", "", "", 10, "",Ruolo.ISCRITTO))
         db.certificatoMedicoDao().insert(CertificatoMedicoEntity(path = "foto", scadenza = "2026-11-19", userId = 1))
         db.certificatoMedicoDao().insert(CertificatoMedicoEntity(path = "foto", scadenza = "1795132800000", userId = 2))
     }

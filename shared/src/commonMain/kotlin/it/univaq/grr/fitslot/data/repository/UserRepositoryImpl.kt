@@ -60,6 +60,7 @@ class UserRepositoryImpl(private val userDao: UserDao) : UserRepository {
             indirizzo = user.indirizzo,
             citta = user.citta,
             emailContatto = user.emailContatto,
+            giorniAvvisoScadenzaCertificato = user.giorniAvvisoScadenzaCertificato,
             ruolo = user.ruolo
         )
 
@@ -75,6 +76,14 @@ class UserRepositoryImpl(private val userDao: UserDao) : UserRepository {
         }
 
         return listUsers
+    }
+
+    override suspend fun getGiorniAvvisoScadenzaCertificato(id: Long): Long {
+        return userDao.getGiorniAvvisoScadenzaCertificato(id)
+    }
+
+    override suspend fun updateGiorniAvvisoScadenzaCertificato(id: Long, giorni: Long): Int{
+        return userDao.updateGiorniAvvisoScadenzaCertificato(id, giorni)
     }
 
 }

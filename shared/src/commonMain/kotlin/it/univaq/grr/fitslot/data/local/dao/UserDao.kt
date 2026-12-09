@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Update
 import it.univaq.grr.fitslot.data.local.entity.UserEntity
 
 @Dao
@@ -22,4 +23,10 @@ interface UserDao {
 
     @Query("SELECT * FROM user WHERE ruolo='ISCRITTO'")
     suspend fun getAllIscritti(): List<UserEntity>
+
+    @Query("SELECT giorni_avviso_scadenza_certificato FROM user WHERE id = :id")
+    suspend fun getGiorniAvvisoScadenzaCertificato(id: Long): Long
+
+    @Query("UPDATE user SET giorni_avviso_scadenza_certificato = :tempo WHERE id = :id")
+    suspend fun updateGiorniAvvisoScadenzaCertificato(id: Long, tempo: Long): Int
 }
