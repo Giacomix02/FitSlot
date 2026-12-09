@@ -1,6 +1,6 @@
 package it.univaq.grr.fitslot.domain.models
 
-import it.univaq.grr.fitslot.data.local.entity.FasciaOrariaEntity
+import it.univaq.grr.fitslot.data.mapper.FasciaOrariaMapper
 import it.univaq.grr.fitslot.domain.models.generic.DomainModel
 import java.time.Duration
 import java.time.LocalDateTime
@@ -32,8 +32,6 @@ data class FasciaOraria(
         const val DURATA_MASSIMA_ORE = 4
     }
 
-    override fun toEntity(): FasciaOrariaEntity {
-        return FasciaOrariaEntity(this.id, this.orarioInizio.toString(), this.orarioFine.toString())
-    }
+    override fun toEntity() = FasciaOrariaMapper.toEntity(this)
 
 }
