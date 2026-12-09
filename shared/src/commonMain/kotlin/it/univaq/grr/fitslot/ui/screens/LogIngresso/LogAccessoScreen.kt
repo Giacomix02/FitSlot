@@ -117,6 +117,9 @@ fun LogAccessoScreen(
         if (uiState.showCertificato){
             VisualizzazioneCertificatoMedico(uiState.certificatoImage, uiState.certificatoScadenza, !uiState.isCertificatoValido)
         }
+        if (accessoServizio != null && !certificatoValido) {
+            Text("Per registrare l’ingresso serve un certificato medico valido.")
+        }
         Button(onClick = {
             logIngresso(viewModel, navController, accessoServizio)
             viewModel.setShowCertificato(false)
