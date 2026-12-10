@@ -3,20 +3,21 @@ package it.univaq.grr.fitslot
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
-import it.univaq.grr.fitslot.domain.models.CostoServizio
-import it.univaq.grr.fitslot.domain.models.AccessoServizio
-import it.univaq.grr.fitslot.data.repository.ReceptionRepository
-import it.univaq.grr.fitslot.ui.screens.LogIngresso.AbbonamentiIscrittoViewModel
+import androidx.compose.ui.test.v2.runComposeUiTest
 import it.univaq.grr.fitslot.data.local.entity.*
+import it.univaq.grr.fitslot.data.repository.ReceptionRepository
+import it.univaq.grr.fitslot.domain.models.AccessoServizio
+import it.univaq.grr.fitslot.domain.models.CostoServizio
 import it.univaq.grr.fitslot.domain.models.Ruolo
-import it.univaq.grr.fitslot.ui.screens.certificatiReception.AbbonamentiIscrittoDialog
+import it.univaq.grr.fitslot.ui.screens.LogIngresso.AbbonamentiIscrittoViewModel
 import it.univaq.grr.fitslot.ui.screens.LogIngresso.VerificaAccesso
+import it.univaq.grr.fitslot.ui.screens.certificatiReception.AbbonamentiIscrittoDialog
 import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertContains
-import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalTestApi::class)
 class ReceptionAbbonamentiTest {
