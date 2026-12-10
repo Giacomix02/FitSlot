@@ -16,4 +16,8 @@ import androidx.room3.Index
             childColumns = ["abbonamentoId"], onDelete = ForeignKey.RESTRICT)
     ]
 )
-data class IscrizioneAbbonamentoEntity(val utenteId: Long, val abbonamentoId: Long)
+data class IscrizioneAbbonamentoEntity(val utenteId: Long, val abbonamentoId: Long,
+    @androidx.room3.ColumnInfo(defaultValue = "NULL") val inizioMillis: Long? = null,
+    @androidx.room3.ColumnInfo(defaultValue = "NULL") val fineMillis: Long? = null,
+    @androidx.room3.ColumnInfo(defaultValue = "NULL") val prezzoConcordato: Long? = null
+)

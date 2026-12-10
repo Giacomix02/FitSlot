@@ -8,7 +8,18 @@ import it.univaq.grr.fitslot.data.repository.CertificatoMedicoRepositoryImpl
 import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
 import it.univaq.grr.fitslot.utils.convertMillisToDate
+import it.univaq.grr.fitslot.data.repository.LogAccessoRepositoryImpl
+import it.univaq.grr.fitslot.data.repository.UserRepositoryImpl
+import it.univaq.grr.fitslot.ui.screens.LogIngresso.LogAccessoViewModel
+import it.univaq.grr.fitslot.utils.MediaStorage
+import it.univaq.grr.fitslot.utils.aggiungiGiorni
+import it.univaq.grr.fitslot.utils.dataOggi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlin.test.*
 
 class CertificatiReceptionTest {
@@ -32,6 +43,35 @@ class CertificatiReceptionTest {
     fun chiudi() {
         db.close()
         impostaUtenteGestioneTest(null)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun ingressoRiconosceIlCertificatoValidoDellIscrittoAncheSenzaAnteprima() = runBlocking {
+        db.certificatoMedicoDao().insert(CertificatoMedicoEntity(
+            path = "certificato-di-test-assente.png",
+            scadenza = aggiungiGiorni(dataOggi(), 30),
+            userId = 3
+        ))
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val vm = LogAccessoViewModel(
+                MediaStorage(), LogAccessoRepositoryImpl(db.logAccessoDao()), UserRepositoryImpl(db.userDao()), repository
+            )
+            val iscritti = repository.iscritti()
+            vm.onUserSelected(iscritti.first { it.id == 3L })
+            vm.bringUpCertificato().join()
+
+            assertEquals(3L, vm.uiState.value.certificatoUtenteId)
+            assertTrue(vm.uiState.value.isCertificatoValido)
+            assertNull(vm.uiState.value.certificatoImage)
+
+            vm.onUserSelected(iscritti.first { it.id == 1L })
+            assertFalse(vm.uiState.value.isCertificatoValido)
+            assertNull(vm.uiState.value.certificatoUtenteId)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @Test

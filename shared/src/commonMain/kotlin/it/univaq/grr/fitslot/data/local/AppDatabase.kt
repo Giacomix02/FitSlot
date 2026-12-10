@@ -14,7 +14,8 @@ import kotlinx.coroutines.Dispatchers
 @Database(
 
     entities = [SalaEntity::class, UserEntity::class, CorsoEntity::class, FasciaOrariaEntity::class,
-        AbbonamentoEntity::class, PianoAPuntiEntity::class, IscrizioneAbbonamentoEntity::class, IscrizionePianoAPuntiEntity::class, LogAccessoEntity::class, CertificatoMedicoEntity::class,  SalaAbbonamentoEntity::class, CorsoAbbonamentoEntity::class],
+        AbbonamentoEntity::class, PianoAPuntiEntity::class, IscrizioneAbbonamentoEntity::class, IscrizionePianoAPuntiEntity::class, LogAccessoEntity::class, CertificatoMedicoEntity::class,  SalaAbbonamentoEntity::class, CorsoAbbonamentoEntity::class,
+        PagamentoEntity::class, ServizioPianoEntity::class],
     version = 1,
     exportSchema = true
 )
@@ -24,6 +25,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun salaDao(): SalaDao
     abstract fun userDao(): UserDao
     abstract fun corsoDao(): CorsoDao
+    abstract fun iscrizioneDao(): IscrizioneDao
+    abstract fun pagamentoDao(): PagamentoDao
     abstract fun catalogoDao(): CatalogoDao
     abstract fun fasciaOrariaDao(): FasciaOrariaDao
     abstract fun certificatoMedicoDao(): CertificatoMedicoDAO
