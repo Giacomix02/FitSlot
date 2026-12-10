@@ -38,7 +38,7 @@ class CertificatoMedicoRepositoryImplTest {
         }
 
         database?.let {
-            val result = CertificatoMedicoRepositoryImpl(it.certificatoMedicoDao())
+            val result = CertificatoMedicoRepositoryImpl(it.certificatoMedicoDao(), it.userDao())
                 .addCertificatoMedico(CertificatoMedico(
                     id = 0,
                     path = "path",
@@ -57,7 +57,7 @@ class CertificatoMedicoRepositoryImplTest {
         database?.let {
 
             assertFailsWith<SQLiteException> {
-                CertificatoMedicoRepositoryImpl(it.certificatoMedicoDao())
+                CertificatoMedicoRepositoryImpl(it.certificatoMedicoDao(), it.userDao())
                     .addCertificatoMedico(CertificatoMedico(
                         id = 0,
                         path = "path",
@@ -72,7 +72,7 @@ class CertificatoMedicoRepositoryImplTest {
     fun `get certificato medico da user`() = runTest {
         database?.let { database ->
 
-            val certificatoMedicoRepository = CertificatoMedicoRepositoryImpl(database.certificatoMedicoDao())
+            val certificatoMedicoRepository = CertificatoMedicoRepositoryImpl(database.certificatoMedicoDao(), database.userDao())
 
             val userRepository = UserRepositoryImpl(database.userDao())
 
@@ -110,6 +110,7 @@ class CertificatoMedicoRepositoryImplTest {
             indirizzo = "indirizzo",
             citta = "citta",
             emailContatto = "email",
+            giorniAvvisoScadenzaCertificato = 10,
             ruolo = Ruolo.ISCRITTO
         )
     }

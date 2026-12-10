@@ -1,6 +1,7 @@
 package it.univaq.grr.fitslot.domain.repository
 
 import it.univaq.grr.fitslot.domain.models.User
+import kotlinx.coroutines.flow.Flow
 
 interface UserRepository {
     suspend fun getUserByEmail(email: String): User?
@@ -11,5 +12,9 @@ interface UserRepository {
     suspend fun userRegistration(user: User): Long
 
     suspend fun getAllIscritti(): List<User>
+
+    fun getGiorniAvvisoScadenzaCertificato(id: Long): Flow<Long>
+
+    suspend fun updateGiorniAvvisoScadenzaCertificato(id: Long, giorni: Long): Int
 
 }

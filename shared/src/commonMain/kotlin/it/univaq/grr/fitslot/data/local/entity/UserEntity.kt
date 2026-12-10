@@ -36,6 +36,8 @@ data class UserEntity (
     val indirizzo: String,
     @NonNull
     val citta: String,
+    @ColumnInfo(name = "giorni_avviso_scadenza_certificato")
+    val giorniAvvisoScadenzaCertificato: Long = 10L,
     @NonNull
     @ColumnInfo(name = "email_contatto")
     val emailContatto: String,

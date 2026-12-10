@@ -13,6 +13,7 @@ data class User (
     val citta: String,
     val emailContatto: String,
     val ruolo: Ruolo,
+    val giorniAvvisoScadenzaCertificato: Long
 ) {
     val matricola get() = this.id + 999
 }

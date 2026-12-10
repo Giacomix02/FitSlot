@@ -7,13 +7,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.univaq.grr.fitslot.domain.models.User
 import it.univaq.grr.fitslot.domain.repository.CertificatoMedicoRepository
+import it.univaq.grr.fitslot.domain.repository.UserRepository
 import it.univaq.grr.fitslot.utils.aggiungiGiorni
 import it.univaq.grr.fitslot.utils.dataOggi
 import it.univaq.grr.fitslot.utils.dataScadenza
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-class CertificatiReceptionViewModel(private val repository: CertificatoMedicoRepository) : ViewModel() {
+class CertificatiReceptionViewModel(private val certificatoMedicoRepository: CertificatoMedicoRepository, private val userRepository: UserRepository) : ViewModel() {
     var dal by mutableStateOf(dataOggi())
     var al by mutableStateOf(aggiungiGiorni(dataOggi(), 30))
     var elenco by mutableStateOf<List<User>>(emptyList())
@@ -47,9 +48,9 @@ class CertificatiReceptionViewModel(private val repository: CertificatoMedicoRep
         viewModelScope.launch {
             try {
                 val oggi = dataOggi()
-                val certificati = repository.certificati(scaduti, inizio ?: oggi, fine ?: oggi, oggi)
+                val certificati = certificatoMedicoRepository.certificati(scaduti, inizio ?: oggi, fine ?: oggi, oggi)
                 scadenze = certificati.associate { it.utente.id to it.scadenza.toString() }
-                elenco = if (scaduti == null) repository.iscritti() else certificati.map { it.utente }
+                elenco = if (scaduti == null) userRepository.getAllIscritti() else certificati.map { it.utente }
                 if (elenco.isEmpty()) messaggio = "Nessun iscritto trovato."
             } catch (e: CancellationException) {
                 // La cancellazione interrompe la coroutine: non è un errore da mostrare.

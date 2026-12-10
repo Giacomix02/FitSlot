@@ -68,6 +68,7 @@ class LogAccessoRepositoryImplTest {
                 indirizzo = "Via Roma 1",
                 citta = "L'Aquila",
                 emailContatto = "mario@example.com",
+                giorniAvvisoScadenzaCertificato = 10,
                 ruolo = Ruolo.ISCRITTO
             ),
             timestamp = System.currentTimeMillis()
@@ -98,6 +99,7 @@ class LogAccessoRepositoryImplTest {
             indirizzo = "Via Roma 1",
             citta = "L'Aquila",
             emailContatto = "mario@example.com",
+            giorniAvvisoScadenzaCertificato = 10,
             ruolo = Ruolo.ISCRITTO
         )
     }

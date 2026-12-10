@@ -10,7 +10,7 @@ import it.univaq.grr.fitslot.domain.models.User
 import it.univaq.grr.fitslot.domain.repository.UserRepository
 import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
 import it.univaq.grr.fitslot.utils.PasswordSecurity
-
+import kotlinx.coroutines.flow.Flow
 
 
 class UserRepositoryImpl(private val userDao: UserDao) : UserRepository {
@@ -60,6 +60,7 @@ class UserRepositoryImpl(private val userDao: UserDao) : UserRepository {
             indirizzo = user.indirizzo,
             citta = user.citta,
             emailContatto = user.emailContatto,
+            giorniAvvisoScadenzaCertificato = user.giorniAvvisoScadenzaCertificato,
             ruolo = user.ruolo
         )
 
@@ -75,6 +76,14 @@ class UserRepositoryImpl(private val userDao: UserDao) : UserRepository {
         }
 
         return listUsers
+    }
+
+    override fun getGiorniAvvisoScadenzaCertificato(id: Long): Flow<Long> {
+        return userDao.getGiorniAvvisoScadenzaCertificato(id)
+    }
+
+    override suspend fun updateGiorniAvvisoScadenzaCertificato(id: Long, giorni: Long): Int{
+        return userDao.updateGiorniAvvisoScadenzaCertificato(id, giorni)
     }
 
 }
