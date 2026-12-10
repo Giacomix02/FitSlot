@@ -52,6 +52,7 @@ import it.univaq.grr.fitslot.ui.screens.catalogo.CatalogoScreen
 import it.univaq.grr.fitslot.ui.screens.catalogo.CatalogoViewModel
 import it.univaq.grr.fitslot.ui.screens.catalogo.TipoCatalogo
 import it.univaq.grr.fitslot.ui.screens.FasceOrarieScreen.FasceOrarieScreen
+import it.univaq.grr.fitslot.ui.screens.ModificaProfiloIscritto.ModificaProfiloIscrittoScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaViewModel
 import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
@@ -97,6 +98,8 @@ sealed class Screens {
     @Serializable
     data object CertificatiReception: Screens()
 
+    @Serializable
+    data object ModificaProfiloIscritto: Screens()
 }
 
 @Composable
@@ -168,6 +171,9 @@ fun Navigation(
 
                 composable<Screens.Registration> {
                     RegistrationScreen(navController)
+                }
+                composable<Screens.ModificaProfiloIscritto> {
+                    ModificaProfiloIscrittoScreen(navController)
                 }
 
                 composable<Screens.CertificatoMedico> {

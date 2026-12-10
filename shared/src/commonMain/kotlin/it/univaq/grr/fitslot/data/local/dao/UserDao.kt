@@ -6,6 +6,7 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Update
 import it.univaq.grr.fitslot.data.local.entity.UserEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface UserDao {
@@ -25,7 +26,7 @@ interface UserDao {
     suspend fun getAllIscritti(): List<UserEntity>
 
     @Query("SELECT giorni_avviso_scadenza_certificato FROM user WHERE id = :id")
-    suspend fun getGiorniAvvisoScadenzaCertificato(id: Long): Long
+    fun getGiorniAvvisoScadenzaCertificato(id: Long): Flow<Long>
 
     @Query("UPDATE user SET giorni_avviso_scadenza_certificato = :tempo WHERE id = :id")
     suspend fun updateGiorniAvvisoScadenzaCertificato(id: Long, tempo: Long): Int
