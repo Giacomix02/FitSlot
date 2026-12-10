@@ -4,6 +4,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.v2.runComposeUiTest
 import it.univaq.grr.fitslot.data.local.AppDatabase
 import it.univaq.grr.fitslot.data.repository.CertificatoMedicoRepositoryImpl
+import it.univaq.grr.fitslot.data.repository.UserRepositoryImpl
+import it.univaq.grr.fitslot.domain.repository.UserRepository
 import it.univaq.grr.fitslot.ui.screens.certificatiReception.CertificatiReceptionScreen
 import it.univaq.grr.fitslot.ui.screens.certificatiReception.CertificatiReceptionViewModel
 import it.univaq.grr.fitslot.unitTest.certificato
@@ -18,7 +20,8 @@ import kotlin.test.Test
 class CertificatiReceptionScreenTest {
 
     lateinit var database: AppDatabase
-    private lateinit var repository: CertificatoMedicoRepositoryImpl
+    private lateinit var certificatoMedicoRepositoryImpl: CertificatoMedicoRepositoryImpl
+    private lateinit var userRepository: UserRepository
 
     private val oggi = dataOggi()
     private val ieri = aggiungiGiorni(oggi, -1)
@@ -34,7 +37,8 @@ class CertificatiReceptionScreenTest {
     fun prepara() = runBlocking<Unit> {
         database = creaDbInMemoria()
 
-        repository = CertificatoMedicoRepositoryImpl(database.certificatoMedicoDao())
+        certificatoMedicoRepositoryImpl = CertificatoMedicoRepositoryImpl(database.certificatoMedicoDao(), database.userDao())
+        userRepository = UserRepositoryImpl(database.userDao())
 
         database.userDao().insertUser(iscritto(1, "Anna", "Scaduta", "anna@test.it"))
         database.userDao().insertUser(iscritto(2, "Bruno", "Vicino", "bruno@test.it"))
@@ -50,16 +54,15 @@ class CertificatiReceptionScreenTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun `tutti gli iscritti rende visibile ogni iscritto esistente`() = runComposeUiTest {
-        val viewModel = CertificatiReceptionViewModel(repository)
-        setContent { CertificatiReceptionScreen(vm = viewModel, repositoryCertificati = repository, onIndietro = {}) }
+        val viewModel = CertificatiReceptionViewModel(certificatoMedicoRepositoryImpl, userRepository)
+        setContent { CertificatiReceptionScreen(vm = viewModel, repositoryCertificati = certificatoMedicoRepositoryImpl, onIndietro = {}) }
 
-        waitForIdle()
+        // Attende il caricamento iniziale (init -> cerca(null)) per evitare race sui click.
+        attendiUiAction(viewModel, *tuttiGliIscritti.toTypedArray())
 
         // Filtra la lista, poi torna a mostrare tutti gli iscritti.
         onNodeWithText("Mostra scaduti").performClick()
-
-
-        waitForIdle()
+        attendiUiAction(viewModel, anna)
 
         onNodeWithText("Tutti gli iscritti").performClick()
         attendiUiAction(viewModel, *tuttiGliIscritti.toTypedArray())
@@ -72,10 +75,11 @@ class CertificatiReceptionScreenTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun `mostra scaduti rende visibili solo i certificati scaduti`() = runComposeUiTest {
-        val viewModel = CertificatiReceptionViewModel(repository)
-        setContent { CertificatiReceptionScreen(vm = viewModel, repositoryCertificati = repository, onIndietro = {}) }
+        val viewModel = CertificatiReceptionViewModel(certificatoMedicoRepositoryImpl, userRepository)
+        setContent { CertificatiReceptionScreen(vm = viewModel, repositoryCertificati = certificatoMedicoRepositoryImpl, onIndietro = {}) }
 
-        waitForIdle()
+        // Attende il caricamento iniziale (init -> cerca(null)) per evitare race sui click.
+        attendiUiAction(viewModel, *tuttiGliIscritti.toTypedArray())
 
         onNodeWithText("Mostra scaduti").performClick()
         attendiUiAction(viewModel, anna)
@@ -88,10 +92,11 @@ class CertificatiReceptionScreenTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun `cerca in scadenza rende visibili solo i certificati nell'intervallo Dal-Al`() = runComposeUiTest {
-        val viewModel = CertificatiReceptionViewModel(repository)
-        setContent { CertificatiReceptionScreen(vm = viewModel, repositoryCertificati = repository, onIndietro = {}) }
+        val viewModel = CertificatiReceptionViewModel(certificatoMedicoRepositoryImpl, userRepository)
+        setContent { CertificatiReceptionScreen(vm = viewModel, repositoryCertificati = certificatoMedicoRepositoryImpl, onIndietro = {}) }
 
-        waitForIdle()
+        // Attende il caricamento iniziale (init -> cerca(null)) per evitare race sui click.
+        attendiUiAction(viewModel, *tuttiGliIscritti.toTypedArray())
 
         // Bruno scade tra 10 giorni: rientra nell'intervallo, Carla (tra 20) e Anna (scaduta) no.
         viewModel.dal = aggiungiGiorni(oggi, 5)
@@ -118,10 +123,11 @@ class CertificatiReceptionScreenTest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun `cliccando carica certificato viene mostrato il dialogo di caricamento`() = runComposeUiTest {
-        val viewModel = CertificatiReceptionViewModel(repository)
-        setContent { CertificatiReceptionScreen(vm = viewModel, repositoryCertificati = repository, onIndietro = {}) }
+        val viewModel = CertificatiReceptionViewModel(certificatoMedicoRepositoryImpl, userRepository)
+        setContent { CertificatiReceptionScreen(vm = viewModel, repositoryCertificati = certificatoMedicoRepositoryImpl, onIndietro = {}) }
 
-        waitForIdle()
+        // Attende il caricamento iniziale (init -> cerca(null)) per evitare race sui click.
+        attendiUiAction(viewModel, *tuttiGliIscritti.toTypedArray())
 
         onAllNodesWithText("Carica certificato").onFirst().performClick()
         waitForIdle()
@@ -140,7 +146,7 @@ class CertificatiReceptionScreenTest {
     @OptIn(ExperimentalTestApi::class)
     private fun ComposeUiTest.attendiUiAction(viewModel: CertificatiReceptionViewModel, vararg attesi: String) {
         try {
-            waitUntil(timeoutMillis = 10_000) {
+            waitUntil(timeoutMillis = 3_000) {
                 !viewModel.inCorso && viewModel.elenco.map { "${it.nome} ${it.cognome}" }.toSet() == attesi.toSet()
             }
         } catch (_: ComposeTimeoutException) { assert(false, { "Viewmodel non torna variabili attese" })}
