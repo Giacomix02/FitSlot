@@ -28,6 +28,53 @@ interface CertificatoMedicoDAO {
     @Query("SELECT * FROM certificato_medico WHERE id = :id")
     suspend fun getById(id: Long): CertificatoMedicoEntity?
 
-    @Query("SELECT * FROM user WHERE ruolo = 'ISCRITTO' ORDER BY cognome, nome")
-    suspend fun iscritti(): List<UserEntity>
+    // Prendo tutti gli iscritti con il certificato medico scaduto
+    @Query("""
+    SELECT u.* FROM user AS u
+    JOIN certificato_medico AS cm
+        ON cm.id = (
+            SELECT cm2.id
+            FROM certificato_medico AS cm2
+            WHERE cm2.user_id = u.id
+            ORDER BY CASE
+                WHEN instr(cm2.scadenza, '-') > 0 THEN julianday(cm2.scadenza)
+                ELSE julianday(CAST(cm2.scadenza AS INTEGER) / 1000, 'unixepoch')
+            END DESC, cm2.id DESC
+            LIMIT 1
+        )
+    WHERE CASE
+        WHEN instr(cm.scadenza, '-') > 0 THEN julianday(cm.scadenza)
+        ELSE julianday(CAST(cm.scadenza AS INTEGER) / 1000, 'unixepoch')
+    END < julianday('now', 'start of day')
+""")
+    suspend fun getUsersCertificatoScaduto(): List<UserEntity>
+
+
+    // Prendo tutti gli iscritti il cui certificato medico scade fra
+    // giorni_avviso_scadenza_certificato giorni da oggi (valore per-utente)
+    @Query("""
+    SELECT u.* FROM user AS u
+    JOIN certificato_medico AS cm
+        ON cm.id = (
+            SELECT cm2.id
+            FROM certificato_medico AS cm2
+            WHERE cm2.user_id = u.id
+            ORDER BY CASE
+                WHEN instr(cm2.scadenza, '-') > 0 THEN julianday(cm2.scadenza)
+                ELSE julianday(CAST(cm2.scadenza AS INTEGER) / 1000, 'unixepoch')
+            END DESC, cm2.id DESC
+            LIMIT 1
+        )
+    WHERE CASE
+        WHEN instr(cm.scadenza, '-') > 0 THEN julianday(cm.scadenza)
+        ELSE julianday(CAST(cm.scadenza AS INTEGER) / 1000, 'unixepoch')
+    END >= julianday('now', 'start of day') + u.giorni_avviso_scadenza_certificato
+    AND CASE
+        WHEN instr(cm.scadenza, '-') > 0 THEN julianday(cm.scadenza)
+        ELSE julianday(CAST(cm.scadenza AS INTEGER) / 1000, 'unixepoch')
+    END < julianday('now', 'start of day') + u.giorni_avviso_scadenza_certificato + 1
+""")
+    suspend fun getUsersCertificatoInScadenza(): List<UserEntity>
+
+
 }

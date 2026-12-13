@@ -22,7 +22,7 @@ import it.univaq.grr.fitslot.ui.components.VisualizzazioneCertificatoMedico
 @Composable
 fun CertificatoMedicoScreen(navController: NavController,
     viewModel: CertificatoMedicoViewModel = viewModel {
-        CertificatoMedicoViewModel(CertificatoMedicoRepositoryImpl(AppDatabase.create().certificatoMedicoDao()))
+        CertificatoMedicoViewModel(CertificatoMedicoRepositoryImpl(AppDatabase.create().certificatoMedicoDao(), AppDatabase.create().userDao()))
     }) {
     val utente = LocalStorage.getAll()["user"] as? User
     LaunchedEffect(utente?.id) {

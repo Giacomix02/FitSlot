@@ -182,6 +182,7 @@ class RegistrationViewModel(
             indirizzo = valueOf("indirizzo"),
             citta = valueOf("citta"),
             emailContatto = valueOf("emailContatto"),
+            giorniAvvisoScadenzaCertificato = 10,
             ruolo = ruoloScelto
         )
 

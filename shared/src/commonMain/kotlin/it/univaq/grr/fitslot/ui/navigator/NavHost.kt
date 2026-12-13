@@ -37,6 +37,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import it.univaq.grr.fitslot.data.local.LocalStorage
+import it.univaq.grr.fitslot.data.repository.UserRepositoryImpl
+import it.univaq.grr.fitslot.domain.repository.CatalogoRepository
+import it.univaq.grr.fitslot.domain.repository.SalaRepository
 import it.univaq.grr.fitslot.data.repository.CatalogoRepositoryImpl
 import it.univaq.grr.fitslot.data.repository.SalaRepositoryImpl
 import it.univaq.grr.fitslot.ui.navigator.AppDrawerContent
@@ -52,6 +55,7 @@ import it.univaq.grr.fitslot.ui.screens.catalogo.CatalogoScreen
 import it.univaq.grr.fitslot.ui.screens.catalogo.CatalogoViewModel
 import it.univaq.grr.fitslot.ui.screens.catalogo.TipoCatalogo
 import it.univaq.grr.fitslot.ui.screens.FasceOrarieScreen.FasceOrarieScreen
+import it.univaq.grr.fitslot.ui.screens.ModificaProfiloIscritto.ModificaProfiloIscrittoScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaViewModel
 import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
@@ -97,6 +101,8 @@ sealed class Screens {
     @Serializable
     data object CertificatiReception: Screens()
 
+    @Serializable
+    data object ModificaProfiloIscritto: Screens()
 }
 
 @Composable
@@ -167,6 +173,9 @@ fun Navigation(
                 composable<Screens.Registration> {
                     RegistrationScreen(navController)
                 }
+                composable<Screens.ModificaProfiloIscritto> {
+                    ModificaProfiloIscrittoScreen(navController)
+                }
 
                 composable<Screens.CertificatoMedico> {
                     CertificatoMedicoScreen(navController)
@@ -176,9 +185,13 @@ fun Navigation(
                     if (GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)) {
                         val vm = viewModel {
                             val db = AppDatabase.create()
-                            CertificatiReceptionViewModel(CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao()))
+                            CertificatiReceptionViewModel(CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao(), db.userDao()),
+                                UserRepositoryImpl(db.userDao()))
                         }
-                        CertificatiReceptionScreen(vm, CertificatoMedicoRepositoryImpl(AppDatabase.create().certificatoMedicoDao())) { navController.popBackStack() }
+                        CertificatiReceptionScreen(vm, CertificatoMedicoRepositoryImpl(
+                            AppDatabase.create().certificatoMedicoDao(),
+                            userDao = AppDatabase.create().userDao()
+                        )) { navController.popBackStack() }
                     } else Column {
                         Text("Accesso riservato alla reception.")
                         TextButton(onClick = { navController.popBackStack() }) { Text("Torna alla Home") }
