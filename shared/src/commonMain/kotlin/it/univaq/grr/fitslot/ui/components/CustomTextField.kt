@@ -32,7 +32,7 @@ fun CustomTextField(
         label = {
             Text(if (isRequired) "$label *" else label)
         },
-        placeholder = { Text(placeholder ?: "") },
+        placeholder = { Text(placeholder?: "") },
         isError = isError,
         supportingText = {
             if (isError) {

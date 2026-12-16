@@ -27,7 +27,8 @@ private val certificatoViewModelFactory = viewModelFactory {
     initializer {
         val database = AppDatabase.create()
         val certificatoDao = database.certificatoMedicoDao()
-        val certificatoRepository = CertificatoMedicoRepositoryImpl(certificatoDao)
+        val userDao = database.userDao()
+        val certificatoRepository = CertificatoMedicoRepositoryImpl(certificatoDao, userDao)
         UploadCertificatoMedicoScreenViewModel(certificatoRepository)
     }
 }
@@ -113,7 +114,7 @@ fun UploadCertificatoMedicoScreen(
                             Text(
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center,
-                                text = "Seleziona data di scadeza del certificato",
+                                text = "Seleziona data di scadenza del certificato",
                                 color = MaterialTheme.colorScheme.onPrimaryFixed
                             )
                         }},

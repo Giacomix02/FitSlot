@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.CardMembership
 import androidx.compose.material.icons.filled.Domain
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material.icons.filled.Loyalty
 import androidx.compose.material.icons.filled.MedicalServices
@@ -121,6 +122,13 @@ fun AppDrawerContent(
                     icon = Icons.Filled.MedicalServices,
                     onClick = { navigate(Screens.CertificatoMedico) },
                 )
+
+                NavigationDrawerItem(
+                    label = "Gestisci il tuo account",
+                    icon = Icons.Filled.Edit,
+                    onClick = { navigate(Screens.ModificaProfiloIscritto) },
+                )
+
             }
 
             //******************** GESTORE ********************//

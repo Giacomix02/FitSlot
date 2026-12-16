@@ -16,6 +16,7 @@ fun UserEntity.toDomain(): User {
         indirizzo = this.indirizzo,
         citta = this.citta,
         emailContatto = this.emailContatto,
+        giorniAvvisoScadenzaCertificato = this.giorniAvvisoScadenzaCertificato,
         ruolo = this.ruolo
     )
 }
@@ -34,6 +35,7 @@ fun User.toEntity(salt: String): UserEntity {
         indirizzo = this.indirizzo,
         citta = this.citta,
         emailContatto = this.emailContatto,
+        giorniAvvisoScadenzaCertificato = this.giorniAvvisoScadenzaCertificato,
         ruolo = this.ruolo
     )
 }

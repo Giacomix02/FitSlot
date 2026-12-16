@@ -1,9 +1,6 @@
 package it.univaq.grr.fitslot
 
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import it.univaq.grr.fitslot.data.local.AppDatabase
-import it.univaq.grr.fitslot.data.local.AppDatabaseConstructor
 import it.univaq.grr.fitslot.data.local.entity.IscrizioneAbbonamentoEntity
 import it.univaq.grr.fitslot.data.local.entity.IscrizionePianoAPuntiEntity
 import it.univaq.grr.fitslot.data.local.entity.UserEntity
@@ -11,16 +8,10 @@ import it.univaq.grr.fitslot.data.repository.CatalogoRepositoryImpl
 import it.univaq.grr.fitslot.domain.models.Abbonamento
 import it.univaq.grr.fitslot.domain.models.PianoAPunti
 import it.univaq.grr.fitslot.domain.models.Ruolo
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlin.test.*
 
 /** Verifica i vincoli delle US contro SQLite reale, senza toccare i dati locali. */
 class CatalogoDatabaseTest {
@@ -31,12 +22,7 @@ class CatalogoDatabaseTest {
     @BeforeTest
     fun preparaDatabase() {
         impostaUtenteGestioneTest()
-        db = Room.inMemoryDatabaseBuilder<AppDatabase>(
-            factory = { AppDatabaseConstructor.initialize() }
-        )
-            .setDriver(BundledSQLiteDriver())
-            .setQueryCoroutineContext(Dispatchers.IO)
-            .build()
+        db = creaDbInMemoria()
         repo = CatalogoRepositoryImpl(db.catalogoDao())
     }
 

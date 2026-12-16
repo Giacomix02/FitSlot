@@ -17,12 +17,21 @@ object GestioneUserLocalStorage{
         }
     }
 
+    fun updateUserLocalStorage(user: User): Boolean {
+        if(rimuoviUserFromLocalStorage()){
+            LocalStorage.addLocalStorage("user", user)
+            return true
+        }else{
+            return false
+        }
+    }
+
     fun rimuoviUserFromLocalStorage(): Boolean {
         try {
             LocalStorage.deleteFromKey("user")
             return true
         } catch (e: KeyNotFoundException) {
-            throw e
+            return false
         }
     }
 
