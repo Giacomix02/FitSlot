@@ -1,11 +1,11 @@
 package it.univaq.grr.fitslot
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import it.univaq.grr.fitslot.ui.FitSlotTheme
 import it.univaq.grr.fitslot.ui.navigator.Navigation
 import it.univaq.grr.fitslot.utils.controlloScadenzaCertificatoIscritto
 
@@ -18,7 +18,7 @@ fun App() {
         controlloScadenzaCertificatoIscritto()
     }
 
-    MaterialTheme {
+    FitSlotTheme {
         Surface(Modifier.fillMaxSize()) {
             Navigation()
         }

@@ -109,7 +109,7 @@ object AppDestinations {
         label = "Gestisci il tuo account",
         icon = Icons.Filled.Edit,
         access = AccessPolicy.roles(Ruolo.ISCRITTO),
-        description = "Modifica i dati del tuo profilo",
+        description = "Imposta il promemoria per la scadenza del certificato",
     )
 
     val CreazioneSala = AppDestination(
