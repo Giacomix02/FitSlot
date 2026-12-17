@@ -10,7 +10,6 @@ import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
 import it.univaq.grr.fitslot.utils.convertMillisToDate
 import it.univaq.grr.fitslot.data.repository.LogAccessoRepositoryImpl
-import it.univaq.grr.fitslot.data.repository.UserRepositoryImpl
 import it.univaq.grr.fitslot.ui.screens.LogIngresso.LogAccessoViewModel
 import it.univaq.grr.fitslot.utils.MediaStorage
 import it.univaq.grr.fitslot.utils.aggiungiGiorni
@@ -27,6 +26,7 @@ class CertificatiReceptionTest {
     private lateinit var db: AppDatabase
     private lateinit var certificatoMedicoRepositoryImpl: CertificatoMedicoRepositoryImpl
     private lateinit var userRepository: UserRepositoryImpl
+
     private val oggi = "2026-11-20"
 
     @BeforeTest
@@ -59,9 +59,9 @@ class CertificatiReceptionTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         try {
             val vm = LogAccessoViewModel(
-                MediaStorage(), LogAccessoRepositoryImpl(db.logAccessoDao()), UserRepositoryImpl(db.userDao()), repository
+                MediaStorage(), LogAccessoRepositoryImpl(db.logAccessoDao()), UserRepositoryImpl(db.userDao()), certificatoMedicoRepositoryImpl
             )
-            val iscritti = repository.iscritti()
+            val iscritti = userRepository.getAllIscritti()
             vm.onUserSelected(iscritti.first { it.id == 3L })
             vm.bringUpCertificato().join()
 
