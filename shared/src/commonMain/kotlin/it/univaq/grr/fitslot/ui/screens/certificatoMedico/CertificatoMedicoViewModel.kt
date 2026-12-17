@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import it.univaq.grr.fitslot.data.exceptions.CertificatoMedicoNonTrovatoException
 import it.univaq.grr.fitslot.domain.models.User
 import it.univaq.grr.fitslot.domain.repository.CertificatoMedicoRepository
 import it.univaq.grr.fitslot.utils.MediaStorage
@@ -34,17 +35,19 @@ class CertificatoMedicoViewModel(private val repository: CertificatoMedicoReposi
         if (inCorso) return
         inCorso = true
         presente = false
+        scadenza = null
+        percorso = ""
         documento = null
         messaggio = ""
         viewModelScope.launch {
             try {
                 val certificato = repository.getCertificatoMedicoByUser(utente)
-                presente = certificato != null
-                scadenza = dataScadenza(certificato.scadenza.toString()) //TODO: spaghetti, refactor
-                percorso = certificato?.path.orEmpty()
-                if (certificato != null) {
-                    documento = MediaStorage().retrieveImage(certificato.path).getOrThrow()
-                }
+                presente = true
+                scadenza = dataScadenza(certificato.scadenza.toString())
+                percorso = certificato.path
+                documento = MediaStorage().retrieveImage(certificato.path).getOrThrow()
+            } catch (_: CertificatoMedicoNonTrovatoException) {
+                // Il certificato assente ha già un messaggio dedicato nella schermata.
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
