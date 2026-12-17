@@ -16,4 +16,8 @@ import androidx.room3.Index
             childColumns = ["pianoId"], onDelete = ForeignKey.RESTRICT)
     ]
 )
-data class IscrizionePianoAPuntiEntity(val utenteId: Long, val pianoId: Long)
+data class IscrizionePianoAPuntiEntity(val utenteId: Long, val pianoId: Long,
+    @androidx.room3.ColumnInfo(defaultValue = "NULL") val ingressiResidui: Int? = null,
+    @androidx.room3.ColumnInfo(defaultValue = "NULL") val prezzoConcordato: Long? = null,
+    @androidx.room3.ColumnInfo(defaultValue = "0") val ingressiPrenotati: Int = 0
+)
