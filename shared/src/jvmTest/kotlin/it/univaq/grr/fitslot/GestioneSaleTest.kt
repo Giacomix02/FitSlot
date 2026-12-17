@@ -1,22 +1,13 @@
 package it.univaq.grr.fitslot
 
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import it.univaq.grr.fitslot.data.local.AppDatabase
-import it.univaq.grr.fitslot.data.local.AppDatabaseConstructor
 import it.univaq.grr.fitslot.data.local.entity.CorsoEntity
 import it.univaq.grr.fitslot.data.repository.SalaRepositoryImpl
 import it.univaq.grr.fitslot.domain.models.Sala
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import it.univaq.grr.fitslot.unitTest.creaDbInMemoria
 import kotlinx.coroutines.flow.first
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import kotlin.test.*
 
 /** Controlla i vincoli della GRR-14 su SQLite reale, senza usare il database personale. */
 class GestioneSaleTest {
@@ -27,12 +18,7 @@ class GestioneSaleTest {
     @BeforeTest
     fun preparaDatabase() {
         impostaUtenteGestioneTest()
-        db = Room.inMemoryDatabaseBuilder<AppDatabase>(
-            factory = { AppDatabaseConstructor.initialize() }
-        )
-            .setDriver(BundledSQLiteDriver())
-            .setQueryCoroutineContext(Dispatchers.IO)
-            .build()
+        db = creaDbInMemoria()
         repo = SalaRepositoryImpl(db.salaDao())
     }
 

@@ -19,6 +19,7 @@ class AppDestinationsTest {
         telefono = "3330000000",
         indirizzo = "Via Roma 1",
         citta = "L'Aquila",
+        giorniAvvisoScadenzaCertificato = 10,
         emailContatto = "contatto@fitslot.it",
         ruolo = ruolo,
     )
@@ -62,9 +63,9 @@ class AppDestinationsTest {
     }
 
     @Test
-    fun `iscritto vede solo il certificato medico`() {
+    fun `iscritto vede il certificato medico e il profilo`() {
         assertEquals(
-            setOf(Screens.CertificatoMedico),
+            setOf(Screens.CertificatoMedico, Screens.ModificaProfiloIscritto),
             schermate(utente(Ruolo.ISCRITTO), NavSurface.DRAWER),
         )
     }

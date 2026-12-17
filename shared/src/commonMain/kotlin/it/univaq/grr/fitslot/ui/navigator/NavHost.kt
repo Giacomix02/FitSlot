@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -32,13 +33,15 @@ import androidx.navigation.compose.rememberNavController
 import it.univaq.grr.fitslot.data.local.AppDatabase
 import it.univaq.grr.fitslot.data.repository.CertificatoMedicoRepositoryImpl
 import it.univaq.grr.fitslot.domain.models.User
-import it.univaq.grr.fitslot.domain.repository.CatalogoRepository
-import it.univaq.grr.fitslot.domain.repository.SalaRepository
+import it.univaq.grr.fitslot.data.repository.CatalogoRepositoryImpl
+import it.univaq.grr.fitslot.data.repository.SalaRepositoryImpl
+import it.univaq.grr.fitslot.data.repository.UserRepositoryImpl
 import it.univaq.grr.fitslot.ui.screens.CorsiScreen.CorsiScreen
 import it.univaq.grr.fitslot.ui.screens.FasceOrarieScreen.FasceOrarieScreen
 import it.univaq.grr.fitslot.ui.screens.HomeScreen
 import it.univaq.grr.fitslot.ui.screens.LogIngresso.LogAccessoScreen
 import it.univaq.grr.fitslot.ui.screens.LoginScreen.LoginScreen
+import it.univaq.grr.fitslot.ui.screens.ModificaProfiloIscritto.ModificaProfiloIscrittoScreen
 import it.univaq.grr.fitslot.ui.screens.RegistrationScreen.RegistrationScreen
 import it.univaq.grr.fitslot.ui.screens.UploadCertificatoMedico.UploadCertificatoMedicoScreen
 import it.univaq.grr.fitslot.ui.screens.associazioneCorsi.AssociazioneCorsiViewModel
@@ -57,10 +60,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun Navigation(
-    salaRepository: SalaRepository,
-    catalogoRepository: CatalogoRepository,
+    navController: NavHostController = rememberNavController(),
 ) {
-    val navController = rememberNavController()
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -139,6 +140,12 @@ fun Navigation(
                     }
                 }
 
+                composable<Screens.ModificaProfiloIscritto> {
+                    GuardedDestination(AppDestinations.ModificaProfilo, user, testing, navController) {
+                        ModificaProfiloIscrittoScreen(navController)
+                    }
+                }
+
                 composable<Screens.CertificatoMedico> {
                     GuardedDestination(AppDestinations.CertificatoMedico, user, testing, navController) {
                         CertificatoMedicoScreen(navController)
@@ -147,14 +154,14 @@ fun Navigation(
 
                 composable<Screens.CertificatiReception> {
                     GuardedDestination(AppDestinations.CertificatiReception, user, testing, navController) {
-                        val vm = viewModel {
-                            val db = AppDatabase.create()
-                            CertificatiReceptionViewModel(CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao()))
+                        val db = remember { AppDatabase.create() }
+                        val repository = remember(db) {
+                            CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao(), db.userDao())
                         }
-                        CertificatiReceptionScreen(
-                            vm,
-                            CertificatoMedicoRepositoryImpl(AppDatabase.create().certificatoMedicoDao()),
-                        ) { navController.popBackStack() }
+                        val vm = viewModel {
+                            CertificatiReceptionViewModel(repository, UserRepositoryImpl(db.userDao()))
+                        }
+                        CertificatiReceptionScreen(vm, repository) { navController.popBackStack() }
                     }
                 }
 
@@ -184,6 +191,7 @@ fun Navigation(
 
                 composable<Screens.CreazioneSala> {
                     GuardedDestination(AppDestinations.CreazioneSala, user, testing, navController) {
+                        val salaRepository = remember { SalaRepositoryImpl(AppDatabase.create().salaDao()) }
                         val vm = viewModel { CreazioneSalaViewModel(salaRepository) }
                         val stato by vm.uiState.collectAsStateWithLifecycle()
                         Column(Modifier.fillMaxSize()) {
@@ -204,7 +212,7 @@ fun Navigation(
 
                 composable<Screens.Abbonamenti> {
                     GuardedDestination(AppDestinations.Abbonamenti, user, testing, navController) {
-                        DestinazioneCatalogo(TipoCatalogo.ABBONAMENTI, catalogoRepository, salaRepository) {
+                        DestinazioneCatalogo(TipoCatalogo.ABBONAMENTI, conSale = true) {
                             navController.popBackStack()
                         }
                     }
@@ -212,7 +220,7 @@ fun Navigation(
 
                 composable<Screens.PianiAPunti> {
                     GuardedDestination(AppDestinations.PianiAPunti, user, testing, navController) {
-                        DestinazioneCatalogo(TipoCatalogo.PIANI_A_PUNTI, catalogoRepository) {
+                        DestinazioneCatalogo(TipoCatalogo.PIANI_A_PUNTI) {
                             navController.popBackStack()
                         }
                     }
@@ -283,19 +291,19 @@ private fun AccessoNegato(
 }
 
 @Composable
-private fun DestinazioneCatalogo(
-    tipo: TipoCatalogo,
-    repository: CatalogoRepository,
-    saleRepository: SalaRepository? = null,
-    onIndietro: () -> Unit,
-) {
-    val vm = viewModel(key = tipo.name) { CatalogoViewModel(tipo, repository) }
+private fun DestinazioneCatalogo(tipo: TipoCatalogo, conSale: Boolean = false, onIndietro: () -> Unit) {
+    val database = remember { AppDatabase.create() }
+    val catalogoRepository = remember(database) { CatalogoRepositoryImpl(database.catalogoDao()) }
+    val salaRepository = remember(database, conSale) {
+        if (conSale) SalaRepositoryImpl(database.salaDao()) else null
+    }
+    val vm = viewModel(key = tipo.name) { CatalogoViewModel(tipo, catalogoRepository) }
     val stato by vm.uiState.collectAsStateWithLifecycle()
-    val saleVm = if (saleRepository != null) viewModel { AssociazioneSaleViewModel(repository, saleRepository) } else null
-    val corsiVm = if (saleRepository != null) viewModel { AssociazioneCorsiViewModel(repository) } else null
+    val saleVm = if (salaRepository != null) viewModel { AssociazioneSaleViewModel(catalogoRepository, salaRepository) } else null
+    val corsiVm = if (salaRepository != null) viewModel { AssociazioneCorsiViewModel(catalogoRepository) } else null
     CatalogoScreen(
         tipo, stato, vm::aggiornaNome, vm::aggiornaPrezzo, vm::aggiornaQuantita,
         vm::salva, vm::nuovo, vm::modifica, vm::richiediEliminazione,
-        vm::confermaEliminazione, vm::annullaEliminazione, onIndietro, saleVm, corsiVm,
+        vm::confermaEliminazione, vm::annullaEliminazione, onIndietro, saleVm, corsiVm
     )
 }

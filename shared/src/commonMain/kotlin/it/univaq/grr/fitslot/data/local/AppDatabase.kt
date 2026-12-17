@@ -14,7 +14,8 @@ import kotlinx.coroutines.Dispatchers
 @Database(
 
     entities = [SalaEntity::class, UserEntity::class, CorsoEntity::class, FasciaOrariaEntity::class,
-        AbbonamentoEntity::class, PianoAPuntiEntity::class, IscrizioneAbbonamentoEntity::class, IscrizionePianoAPuntiEntity::class, LogAccessoEntity::class, CertificatoMedicoEntity::class,  SalaAbbonamentoEntity::class, CorsoAbbonamentoEntity::class],
+        AbbonamentoEntity::class, PianoAPuntiEntity::class, IscrizioneAbbonamentoEntity::class, IscrizionePianoAPuntiEntity::class, LogAccessoEntity::class, CertificatoMedicoEntity::class,  SalaAbbonamentoEntity::class, CorsoAbbonamentoEntity::class,
+        PagamentoEntity::class, ServizioPianoEntity::class],
     version = 1,
     exportSchema = true
 )
@@ -24,6 +25,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun salaDao(): SalaDao
     abstract fun userDao(): UserDao
     abstract fun corsoDao(): CorsoDao
+    abstract fun iscrizioneDao(): IscrizioneDao
+    abstract fun pagamentoDao(): PagamentoDao
     abstract fun catalogoDao(): CatalogoDao
     abstract fun fasciaOrariaDao(): FasciaOrariaDao
     abstract fun certificatoMedicoDao(): CertificatoMedicoDAO
@@ -33,7 +36,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         private val instance: AppDatabase by lazy {
             Room.databaseBuilder<AppDatabase>(
-                name =  "fitslot.db",
+                name = percorsoDatabasePredefinito(),
                 factory = AppDatabaseConstructor::initialize
             )
                 .setDriver(BundledSQLiteDriver())
@@ -69,7 +72,7 @@ private fun SQLiteConnection.seedDefaultAdmin() {
         """
         INSERT OR IGNORE INTO user (
             email, password, salt, username, nome, cognome,
-            data_nascita, telefono, indirizzo, citta, email_contatto, ruolo
+            data_nascita, telefono, indirizzo, citta, giorni_avviso_scadenza_certificato, email_contatto, ruolo
         ) VALUES (
             '$adminEmail',
             '$hashedPassword',
@@ -81,6 +84,7 @@ private fun SQLiteConnection.seedDefaultAdmin() {
             '0000000000',
             'Via Roma 1',
             'L''Aquila',
+            10,
             '$adminEmail',
             '$ruolo'
         );
@@ -100,7 +104,7 @@ private fun SQLiteConnection.seedDefaultReception() {
         """
         INSERT OR IGNORE INTO user (
             email, password, salt, username, nome, cognome,
-            data_nascita, telefono, indirizzo, citta, email_contatto, ruolo
+            data_nascita, telefono, indirizzo, citta,giorni_avviso_scadenza_certificato, email_contatto, ruolo
         ) VALUES (
             '$adminEmail',
             '$hashedPassword',
@@ -112,6 +116,7 @@ private fun SQLiteConnection.seedDefaultReception() {
             '0000000000',
             'Via Roma 1',
             'L''Aquila',
+            10,
             '$adminEmail',
             '$ruolo'
         );
@@ -130,7 +135,7 @@ private fun SQLiteConnection.seedDefaultIscritto() {
         """
         INSERT OR IGNORE INTO user (
             email, password, salt, username, nome, cognome,
-            data_nascita, telefono, indirizzo, citta, email_contatto, ruolo
+            data_nascita, telefono, indirizzo, citta,giorni_avviso_scadenza_certificato, email_contatto, ruolo
         ) VALUES (
             '$adminEmail',
             '$hashedPassword',
@@ -142,6 +147,7 @@ private fun SQLiteConnection.seedDefaultIscritto() {
             '0000000000',
             'Via Roma 1',
             'L''Aquila',
+            10,
             '$adminEmail',
             '$ruolo'
         );

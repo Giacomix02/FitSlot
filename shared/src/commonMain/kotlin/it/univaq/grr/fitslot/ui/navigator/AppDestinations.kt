@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.CardMembership
 import androidx.compose.material.icons.filled.Domain
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Loyalty
 import androidx.compose.material.icons.filled.MedicalServices
@@ -103,6 +104,14 @@ object AppDestinations {
         description = "Consulta il tuo certificato medico",
     )
 
+    val ModificaProfilo = AppDestination(
+        screen = Screens.ModificaProfiloIscritto,
+        label = "Gestisci il tuo account",
+        icon = Icons.Filled.Edit,
+        access = AccessPolicy.roles(Ruolo.ISCRITTO),
+        description = "Modifica i dati del tuo profilo",
+    )
+
     val CreazioneSala = AppDestination(
         screen = Screens.CreazioneSala,
         label = "Gestisci sale",
@@ -188,6 +197,7 @@ object AppDestinations {
     val all: List<AppDestination> = listOf(
         Home,
         CertificatoMedico,
+        ModificaProfilo,
         CreazioneSala,
         Abbonamenti,
         PianiAPunti,

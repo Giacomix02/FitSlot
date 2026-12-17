@@ -3,6 +3,7 @@ package it.univaq.grr.fitslot.ui.components
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -21,6 +22,22 @@ public fun createButton(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text)
             Icon(Icons.Default.Add, contentDescription = text)
+        }
+    }
+}
+
+
+@Preview
+@Composable
+public fun saveButton(
+    text: String = "salva",
+    enabled: Boolean = true,
+    createFunction: () -> Unit = {},
+) {
+    Button(onClick = createFunction, enabled = enabled) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text)
+            Icon(Icons.Default.Save, contentDescription = text)
         }
     }
 }

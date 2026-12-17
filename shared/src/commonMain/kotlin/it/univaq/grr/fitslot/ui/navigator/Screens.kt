@@ -44,4 +44,7 @@ sealed class Screens {
 
     @Serializable
     data object CertificatiReception : Screens()
+
+    @Serializable
+    data object ModificaProfiloIscritto : Screens()
 }
