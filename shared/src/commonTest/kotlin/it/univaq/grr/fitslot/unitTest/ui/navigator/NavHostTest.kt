@@ -159,7 +159,9 @@ class NavHostTest {
 
             runOnUiThread { GestioneUserLocalStorage.updateUserLocalStorage(gestore.copy(ruolo = Ruolo.ISCRITTO)) }
             navigateTo(Screens.CertificatoMedico)
-            onNodeWithText("Torna alla Home").assertIsDisplayed()
+            val certificatoAssente = "Il tuo certificato medico non è presente nel sistema."
+            waitUntilAtLeastOneExists(hasText(certificatoAssente), timeoutMillis = 5_000)
+            onNodeWithText(certificatoAssente).assertIsDisplayed()
             navigateTo(Screens.ModificaProfiloIscritto)
             onNodeWithText("Imposta quanti giorni di anticipo vuoi ricevere la mail", substring = true).assertIsDisplayed()
 
