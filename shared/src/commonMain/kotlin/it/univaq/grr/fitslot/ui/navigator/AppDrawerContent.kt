@@ -95,7 +95,9 @@ fun AppDrawerContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
-            AppDestinations.visibleFor(user, NavSurface.DRAWER, testing).forEach { destination ->
+            // Il drawer sostituisce la top bar quando la finestra è troppo
+            // stretta: mostra quindi le stesse destinazioni (inclusa Home).
+            AppDestinations.visibleFor(user, NavSurface.TOP_BAR, testing).forEach { destination ->
                 NavigationDrawerItem(
                     label = destination.label,
                     icon = destination.icon,
