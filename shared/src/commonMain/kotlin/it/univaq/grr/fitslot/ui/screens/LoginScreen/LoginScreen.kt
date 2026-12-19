@@ -4,7 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,45 +41,47 @@ fun LoginScreen(
 
 
     Column(
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .fillMaxSize(),
+        Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
     ) {
-        CustomTextField(
-            value = viewModel.emailInput,
-            onValueChange = { viewModel.onEmailInputChange(it) },
-            label = "Email",
-            keyboardActions = KeyboardActions(onDone = { login(viewModel, navController) })
-        )
-        CustomTextField(
-            value = viewModel.passwordInput,
-            onValueChange = { viewModel.onPasswordInputChange(it) },
-            label = "Password",
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardActions = KeyboardActions(onDone = { login(viewModel, navController) })
-        )
-        if (viewModel.loginError) {
-            Text("Email o password non validi")
-        }
-        Button(onClick = {
-            login(viewModel, navController)
-        }) {
-           Text("Login")
-        }
-
-        HorizontalDivider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp)
-        )
-        Button(
-            onClick = {
-                navController.navigate(Screens.Registration)
-            }
+        Column(
+            Modifier.widthIn(max = 440.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Oppure Registrati")
+            Text("Accedi a FitSlot", style = MaterialTheme.typography.headlineMedium)
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CustomTextField(
+                        value = viewModel.emailInput,
+                        onValueChange = viewModel::onEmailInputChange,
+                        label = "Email",
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardActions = KeyboardActions(onDone = { login(viewModel, navController) }),
+                    )
+                    CustomTextField(
+                        value = viewModel.passwordInput,
+                        onValueChange = viewModel::onPasswordInputChange,
+                        label = "Password",
+                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardActions = KeyboardActions(onDone = { login(viewModel, navController) }),
+                    )
+                    if (viewModel.loginError) {
+                        Text("Email o password non validi", color = MaterialTheme.colorScheme.error)
+                    }
+                    Button(
+                        onClick = { login(viewModel, navController) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Login") }
+                    OutlinedButton(
+                        onClick = { navController.navigate(Screens.Registration) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Oppure Registrati") }
+                }
+            }
         }
     }
 }

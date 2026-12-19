@@ -52,6 +52,8 @@ class CorsiViewModel(
         }
     }
 
+    suspend fun corsiSalvati() = database.corsoDao().getALl()
+
     fun showDialog() { uiState.update { it.copy(showDialog = true) } }
 
     fun onFieldInteraction() { uiState.update { it.copy(showCreazioneCorsoEseguita = false, erroreCreazioneCorso = null) } }

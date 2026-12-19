@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import it.univaq.grr.fitslot.domain.models.Sala
 /** Modulo e lista per la gestione delle sale. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CreazioneSalaScreen(
     stato: CreazioneSalaUiState, onNomeModificato: (String) -> Unit,
@@ -19,13 +20,35 @@ fun CreazioneSalaScreen(
     val abilitato = !stato.salvataggioInCorso
     LazyColumn(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Gestione sale", style = MaterialTheme.typography.headlineMedium) }
-        item { Text(if (stato.idModifica == null) "Nuova sala" else "Modifica sala", style = MaterialTheme.typography.titleLarge) }
-        item { OutlinedTextField(stato.nome, onNomeModificato, label = { Text("Nome") }, singleLine = true, enabled = abilitato, modifier = Modifier.fillMaxWidth()) }
-        item { OutlinedTextField(stato.capienza, onCapienzaModificata, label = { Text("Capienza") }, singleLine = true, enabled = abilitato, modifier = Modifier.fillMaxWidth()) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onSalva, enabled = abilitato) { Text(if (!abilitato) "Operazione in corso..." else if (stato.idModifica == null) "Crea sala" else "Salva modifiche") }
-                if (stato.idModifica != null) TextButton(onClick = onAnnullaModifica, enabled = abilitato) { Text("Annulla modifica") }
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (stato.idModifica == null) "Nuova sala" else "Modifica sala", style = MaterialTheme.typography.titleLarge)
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val colonne = if (maxWidth >= 500.dp) 2 else 1
+                        FlowRow(
+                            maxItemsInEachRow = colonne,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            OutlinedTextField(
+                                stato.nome, onNomeModificato, label = { Text("Nome") },
+                                singleLine = true, enabled = abilitato, modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                stato.capienza, onCapienzaModificata, label = { Text("Capienza") },
+                                singleLine = true, enabled = abilitato, modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onSalva, enabled = abilitato) {
+                            Text(if (!abilitato) "Operazione in corso..." else if (stato.idModifica == null) "Crea sala" else "Salva modifiche")
+                        }
+                        if (stato.idModifica != null) {
+                            TextButton(onClick = onAnnullaModifica, enabled = abilitato) { Text("Annulla modifica") }
+                        }
+                    }
+                }
             }
         }
         item {
@@ -48,8 +71,8 @@ fun CreazioneSalaScreen(
                 Column(Modifier.padding(16.dp)) {
                     Text(sala.nome, style = MaterialTheme.typography.titleMedium)
                     Text("Capienza: " + sala.capienza)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TextButton(onClick = { onModifica(sala) }, enabled = abilitato) { Text("Modifica") }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(onClick = { onModifica(sala) }, enabled = abilitato) { Text("Modifica") }
                         TextButton(onClick = { onElimina(sala) }, enabled = abilitato) { Text("Elimina") }
                     }
                 }

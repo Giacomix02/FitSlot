@@ -1,6 +1,5 @@
 package it.univaq.grr.fitslot.ui.screens.FasceOrarieScreen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardActions
@@ -14,14 +13,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import it.univaq.grr.fitslot.ui.components.FasciaOrariaCard
 import it.univaq.grr.fitslot.ui.components.createButton
 import it.univaq.grr.fitslot.utils.convertMillisToDate
 import it.univaq.grr.fitslot.utils.parseCatching
@@ -31,6 +28,7 @@ import java.time.format.DateTimeFormatter
 
 
 val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+private val formatoOrario = DateTimeFormatter.ofPattern("HH:mm")
 
 
 @Preview
@@ -58,69 +56,66 @@ fun FasceOrarieScreen(
 
     LaunchedEffect(Unit) {
         onFabChange {
-            FloatingActionButton(onClick = {
-                viewModel.clearErroreFasciaOraria()
-                showCreateFasciaOrariaDialog = true
-            }) { Icon(Icons.Default.Add, contentDescription = "Aggiungi fascia oraria") }
+            ExtendedFloatingActionButton(
+                onClick = {
+                    viewModel.clearErroreFasciaOraria()
+                    showCreateFasciaOrariaDialog = true
+                },
+                icon = { Icon(Icons.Default.Add, contentDescription = "Aggiungi fascia oraria") },
+                text = { Text("Aggiungi fascia oraria") },
+            )
         }
     }
 
     Box(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(space = 10.dp, alignment = Alignment.CenterHorizontally)
+        val giorno = parseCatching(selectedDate, formatter)
+        val fasceDelGiorno = fasceOrarie.orEmpty().filter { it.orarioInizio.toLocalDate() == giorno }
+
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-
-                DatePickerDocked(selectedDate, uiState.showDateNotValidError, setSelectedDate = {selectedDate = it}, setShowDateNotValidError = viewModel::setShowDateNotValidError)
-
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Fasce Orarie:")
-                LazyColumn(horizontalAlignment = Alignment.CenterHorizontally) {
-                    fasceOrarie?.filter { fasciaOraria ->
-                        fasciaOraria.orarioInizio.toLocalDate().equals(
-                                parseCatching(selectedDate, formatter)
+            item { Text("Fasce orarie", style = MaterialTheme.typography.headlineMedium) }
+            item {
+                DatePickerDocked(
+                    selectedDate, uiState.showDateNotValidError,
+                    setSelectedDate = { selectedDate = it },
+                    setShowDateNotValidError = viewModel::setShowDateNotValidError,
+                )
+            }
+            if (fasceDelGiorno.isEmpty() && giorno != null) {
+                item { Text("Nessuna fascia oraria per il giorno selezionato.") }
+            }
+            items(fasceDelGiorno.size) { index ->
+                val fascia = fasceDelGiorno[index]
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${fascia.orarioInizio.format(formatoOrario)} – ${fascia.orarioFine.format(formatoOrario)}",
+                                style = MaterialTheme.typography.titleMedium,
                             )
-
                         }
-                    ?.let {list ->
-                    if (list.isNotEmpty())
-                    items(list.size) { index ->
-
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FasciaOrariaCard(list[index])
-                            Button(onClick = {
-                                viewModel.setSelectedFasciaOraria(orarioInizio, orarioFine, list[index])
-                                viewModel.clearErroreFasciaOraria()
-                                showEditFasciaOrariaDialog = true}
-                            ) {
-                                Icon(
-                                    Icons.Default.Edit,
-                                    contentDescription = "Modifica fascia oraria"
-                                )
-                            }
-                            Button(onClick = {
-                                viewModel.viewModelScope.launch {
-                                    viewModel.deleteFasciaOraria(list[index])
-                                }
-                            }
-                            ) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = "Cancella fascia oraria"
-                                )
-                            }
+                        IconButton(onClick = {
+                            viewModel.setSelectedFasciaOraria(orarioInizio, orarioFine, fascia)
+                            viewModel.clearErroreFasciaOraria()
+                            showEditFasciaOrariaDialog = true
+                        }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Modifica fascia oraria")
                         }
-
-                    }
+                        IconButton(onClick = {
+                            viewModel.viewModelScope.launch { viewModel.deleteFasciaOraria(fascia) }
+                        }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Cancella fascia oraria")
+                        }
                     }
                 }
             }
-
-
         }
-
 
         if(showCreateFasciaOrariaDialog) {
             FasciaOrariaDialog(Mode.CREATE, onDismissRequest = {
@@ -167,6 +162,7 @@ fun FasceOrarieScreen(
 
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun DatePickerDocked(selectedDate: String, showDateNotValidError: Boolean, setSelectedDate: (String) -> Unit, setShowDateNotValidError: (Boolean) -> Unit) {
     var showDatePicker: Boolean by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(selectedDate) }
@@ -244,18 +240,13 @@ fun DatePickerDocked(selectedDate: String, showDateNotValidError: Boolean, setSe
 
 
         if (showDatePicker) {
-            Box(
-                modifier = Modifier
-                    .requiredWidth(390.dp)
-                    .offset(y = 12.dp)
-                    .shadow(elevation = 4.dp)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(16.dp)
+            DatePickerDialog(
+                onDismissRequest = { showDatePicker = false },
+                confirmButton = {
+                    TextButton(onClick = { showDatePicker = false }) { Text("Chiudi") }
+                },
             ) {
-                DatePicker(
-                    state = datePickerState,
-                    showModeToggle = false,
-                )
+                DatePicker(state = datePickerState, showModeToggle = false)
             }
         }
     }
@@ -274,7 +265,3 @@ private fun setToDatePicker(
             setShowDateNotValidError(false)
         }
 }
-
-
-
-

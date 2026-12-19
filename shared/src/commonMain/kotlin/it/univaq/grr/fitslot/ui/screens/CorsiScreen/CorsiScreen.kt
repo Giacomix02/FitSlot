@@ -12,7 +12,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import it.univaq.grr.fitslot.data.local.entity.CorsoEntity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -52,7 +56,7 @@ fun CorsiScreen(onFabChange: ((@Composable () -> Unit)?) -> Unit = {}) {
             ?.let { fascia -> viewModel.saleLibereInFascia(fascia) }
             ?: saleList
     }
-    LaunchedEffect(selectedSala, uiState.showCreazioneCorsoEseguita, saleList) {
+    LaunchedEffect(selectedSala, uiState.showCreazioneCorsoEseguita, fasceList) {
         fasceSelezionabili = selectedSala
             ?.let { sala -> viewModel.fasceLibereInSala(sala) }
             ?: fasceList
@@ -60,8 +64,43 @@ fun CorsiScreen(onFabChange: ((@Composable () -> Unit)?) -> Unit = {}) {
 
     LaunchedEffect(Unit) {
         onFabChange {
-            FloatingActionButton(onClick = { viewModel.showDialog() }) {
-                Icon(Icons.Default.Add, contentDescription = "Aggiungi corso")
+            ExtendedFloatingActionButton(
+                onClick = viewModel::showDialog,
+                icon = { Icon(Icons.Default.Add, contentDescription = "Aggiungi corso") },
+                text = { Text("Aggiungi corso") },
+            )
+        }
+    }
+
+    val corsi by produceState<List<CorsoEntity>?>(null, uiState.showCreazioneCorsoEseguita) {
+        value = viewModel.corsiSalvati()
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 88.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Text("Corsi", style = MaterialTheme.typography.headlineMedium) }
+        val elenco = corsi
+        if (elenco == null) {
+            item { Text("Caricamento…") }
+        } else if (elenco.isEmpty()) {
+            item { Text("Nessun corso disponibile.") }
+        } else {
+            items(elenco, key = { it.id }) { corso ->
+                val sala = saleList.firstOrNull { it.id == corso.salaAssegnataId }
+                val fascia = fasceList.firstOrNull { it.id == corso.fasciaOrariaId }
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(corso.name, style = MaterialTheme.typography.titleMedium)
+                        sala?.let { Text("Sala: ${it.nome}") }
+                        fascia?.let {
+                            val inizio = it.orarioInizio
+                            Text("${inizio.toLocalDate()} · ${inizio.toLocalTime()} – ${it.orarioFine.toLocalTime()}")
+                        }
+                    }
+                }
             }
         }
     }
@@ -74,7 +113,7 @@ fun CorsiScreen(onFabChange: ((@Composable () -> Unit)?) -> Unit = {}) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.padding(16.dp)
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)
                     ) {
                         Text(
                             "Creazione corso",
@@ -117,7 +156,7 @@ fun CorsiScreen(onFabChange: ((@Composable () -> Unit)?) -> Unit = {}) {
                             },
                             label = "Fascia Oraria",
                             itemLabel = { fasciaOraria ->
-                                "${fasciaOraria.orarioInizio} -> ${fasciaOraria.orarioFine}: ${fasciaOraria.durata} ore"
+                                "${fasciaOraria.orarioInizio} -> ${fasciaOraria.orarioFine}: ${fasciaOraria.durata} minuti"
                             },
                             modifier = Modifier.fillMaxWidth()
                         )

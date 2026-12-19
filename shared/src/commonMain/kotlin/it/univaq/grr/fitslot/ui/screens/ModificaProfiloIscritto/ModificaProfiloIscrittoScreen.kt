@@ -1,16 +1,16 @@
 package it.univaq.grr.fitslot.ui.screens.ModificaProfiloIscritto
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,36 +64,36 @@ fun ModificaProfiloIscrittoScreen(
 
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
+        Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+            Modifier.widthIn(max = 620.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CustomTextField(
-                value = giorniAvvisoNew,
-                label = "Imposta quanti giorni di anticipo vuoi ricevere la mail",
-                isRequired = true,
-                errorMessage = viewModel.errorMessage,
-                onValueChange = {
-                    giorniAvvisoNew = it
-                },
-                placeholder = "Es. 10",
-            )
-
-            saveButton(
-                enabled = giorniAvvisoNew.isNotBlank(),
-                createFunction = { viewModel.saveGiorniAvviso(giorniAvvisoNew, onSuccess = {
-                    navController.navigate(Screens.Home)
-                }) },
-            )
+            Text("Gestisci il tuo account", style = MaterialTheme.typography.headlineMedium)
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Promemoria certificato", style = MaterialTheme.typography.titleLarge)
+                    CustomTextField(
+                        value = giorniAvvisoNew,
+                        label = "Imposta quanti giorni di anticipo vuoi ricevere la mail",
+                        isRequired = true,
+                        errorMessage = viewModel.errorMessage,
+                        onValueChange = { giorniAvvisoNew = it },
+                        placeholder = "Es. 10",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    saveButton(text = "Salva", enabled = giorniAvvisoNew.isNotBlank()) {
+                        viewModel.saveGiorniAvviso(giorniAvvisoNew, onSuccess = {
+                            navController.navigate(Screens.Home)
+                        })
+                    }
+                }
+            }
         }
-
     }
 }

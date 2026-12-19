@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import it.univaq.grr.fitslot.utils.formattaPrezzo
 
 /** Mostra il catalogo e il modulo di creazione o modifica del piano. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CatalogoScreen(
     tipo: TipoCatalogo,
@@ -58,18 +59,32 @@ fun CatalogoScreen(
                 }
             }
         } else {
-        item { Text(if (stato.idModifica == null) "Nuovo piano" else "Modifica piano", style = MaterialTheme.typography.titleLarge) }
-        item { OutlinedTextField(stato.nome, onNome, label = { Text("Nome") }, singleLine = true, enabled = abilitato, modifier = Modifier.fillMaxWidth()) }
-        item { OutlinedTextField(stato.prezzo, onPrezzo, label = { Text("Prezzo (€)") }, singleLine = true, enabled = abilitato, modifier = Modifier.fillMaxWidth()) }
-        item { OutlinedTextField(stato.quantita, onQuantita, label = { Text(if (abbonamenti) "Durata in giorni" else "Ingressi inclusi") }, singleLine = true, enabled = abilitato, modifier = Modifier.fillMaxWidth()) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onSalva, enabled = abilitato) {
-                    Text(if (!abilitato) "Operazione in corso..." else if (stato.idModifica == null) "Crea piano" else "Salva modifiche")
+            item {
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (stato.idModifica == null) "Nuovo piano" else "Modifica piano", style = MaterialTheme.typography.titleLarge)
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val colonne = if (maxWidth >= 540.dp) 3 else 1
+                            FlowRow(
+                                maxItemsInEachRow = colonne,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                OutlinedTextField(stato.nome, onNome, label = { Text("Nome") }, singleLine = true, enabled = abilitato, modifier = Modifier.weight(1f))
+                                OutlinedTextField(stato.prezzo, onPrezzo, label = { Text("Prezzo (€)") }, singleLine = true, enabled = abilitato, modifier = Modifier.weight(1f))
+                                OutlinedTextField(stato.quantita, onQuantita, label = { Text("Ingressi inclusi") }, singleLine = true, enabled = abilitato, modifier = Modifier.weight(1f))
+                            }
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = onSalva, enabled = abilitato) {
+                                Text(if (!abilitato) "Operazione in corso..." else if (stato.idModifica == null) "Crea piano" else "Salva modifiche")
+                            }
+                            if (stato.idModifica != null) {
+                                TextButton(onClick = onNuovo, enabled = abilitato) { Text("Annulla modifica") }
+                            }
+                        }
+                    }
                 }
-                if (stato.idModifica != null) TextButton(onClick = onNuovo, enabled = abilitato) { Text("Annulla modifica") }
             }
-        }
         }
         item {
             val errore = stato.errore
@@ -89,11 +104,16 @@ fun CatalogoScreen(
         items(stato.elenco, key = { it.id }) { voce ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(voce.nome, style = MaterialTheme.typography.titleMedium)
-                    Text("${formattaPrezzo(voce.prezzoCentesimi)} €")
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(voce.nome, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text("${formattaPrezzo(voce.prezzoCentesimi)} €", style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(if (abbonamenti) "${voce.quantita} giorni · ingressi illimitati" else "${voce.quantita} ingressi")
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TextButton(onClick = { onModifica(voce); if (abbonamenti) mostraModulo = true }, enabled = abilitato) { Text("Modifica") }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { onModifica(voce); if (abbonamenti) mostraModulo = true }, enabled = abilitato) { Text("Modifica") }
                         TextButton(onClick = { onElimina(voce) }, enabled = abilitato) { Text("Elimina") }
                         if (abbonamenti && saleViewModel != null) {
                             TextButton(onClick = {
