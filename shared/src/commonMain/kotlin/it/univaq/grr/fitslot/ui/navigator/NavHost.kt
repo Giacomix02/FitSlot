@@ -4,19 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,15 +51,11 @@ import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaViewModel
 import it.univaq.grr.fitslot.utils.EnvRetriever
 import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
-import kotlinx.coroutines.launch
 
 @Composable
 fun Navigation(
     navController: NavHostController = rememberNavController(),
 ) {
-
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
 
     // FAB hoistato: ogni schermata può registrare il proprio FAB tramite fab setter
     var fab by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
@@ -91,138 +82,112 @@ fun Navigation(
         GestioneUserLocalStorage.logout()
         // quando torno alla home cancello anche tutto lo stack della navigazione
         navController.navigate(Screens.Home) { popUpTo(0) { inclusive = true } }
-        scope.launch { drawerState.close() }
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            AppDrawerContent(
-                user = user,
-                navController = navController,
-                testing = testing,
-                onClose = { scope.launch { drawerState.close() } },
-                onLogout = { logout() },
-            )
-        },
-    ) {
-        Scaffold(
-            topBar = {
-                AppTopBar(
-                    user = user,
-                    currentScreen = currentScreen,
-                    testing = testing,
-                    onOpenDrawer = { scope.launch { drawerState.open() } },
-                    onNavigate = { navigateTo(it) },
-                    onLogout = { logout() },
-                )
-            },
-            floatingActionButton = { fab?.invoke() },
-        ) { padding ->
-            NavHost(
-                navController = navController,
-                startDestination = Screens.Home,
-                modifier = Modifier.padding(padding),
-            ) {
-                composable<Screens.Home> {
-                    HomeScreen(navController, user, testing)
-                }
+    AppNavigationLayout(user, currentScreen, testing, ::navigateTo, ::logout, fab) { padding, wide ->
+        NavHost(
+            navController = navController,
+            startDestination = Screens.Home,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable<Screens.Home> {
+                HomeScreen(navController, user, wide, testing)
+            }
 
-                composable<Screens.Login> {
-                    GuardedDestination(AppDestinations.Login, user, testing, navController) {
-                        LoginScreen(navController)
+            composable<Screens.Login> {
+                GuardedDestination(AppDestinations.Login, user, testing, navController) {
+                    LoginScreen(navController)
+                }
+            }
+
+            composable<Screens.Registration> {
+                GuardedDestination(AppDestinations.Registrazione, user, testing, navController) {
+                    RegistrationScreen(navController)
+                }
+            }
+
+            composable<Screens.ModificaProfiloIscritto> {
+                GuardedDestination(AppDestinations.ModificaProfilo, user, testing, navController) {
+                    ModificaProfiloIscrittoScreen(navController)
+                }
+            }
+
+            composable<Screens.CertificatoMedico> {
+                GuardedDestination(AppDestinations.CertificatoMedico, user, testing, navController) {
+                    CertificatoMedicoScreen(navController)
+                }
+            }
+
+            composable<Screens.CertificatiReception> {
+                GuardedDestination(AppDestinations.CertificatiReception, user, testing, navController) {
+                    val db = remember { AppDatabase.create() }
+                    val repository = remember(db) {
+                        CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao(), db.userDao())
                     }
-                }
-
-                composable<Screens.Registration> {
-                    GuardedDestination(AppDestinations.Registrazione, user, testing, navController) {
-                        RegistrationScreen(navController)
+                    val vm = viewModel {
+                        CertificatiReceptionViewModel(repository, UserRepositoryImpl(db.userDao()))
                     }
+                    CertificatiReceptionScreen(vm, repository) { navController.popBackStack() }
                 }
+            }
 
-                composable<Screens.ModificaProfiloIscritto> {
-                    GuardedDestination(AppDestinations.ModificaProfilo, user, testing, navController) {
-                        ModificaProfiloIscrittoScreen(navController)
-                    }
+            composable<Screens.CorsiScreen> {
+                GuardedDestination(AppDestinations.Corsi, user, testing, navController) {
+                    CorsiScreen(onFabChange = { fab = it })
                 }
+            }
 
-                composable<Screens.CertificatoMedico> {
-                    GuardedDestination(AppDestinations.CertificatoMedico, user, testing, navController) {
-                        CertificatoMedicoScreen(navController)
-                    }
+            composable<Screens.FasceOrarieScreen> {
+                GuardedDestination(AppDestinations.FasceOrarie, user, testing, navController) {
+                    FasceOrarieScreen(onFabChange = { fab = it })
                 }
+            }
 
-                composable<Screens.CertificatiReception> {
-                    GuardedDestination(AppDestinations.CertificatiReception, user, testing, navController) {
-                        val db = remember { AppDatabase.create() }
-                        val repository = remember(db) {
-                            CertificatoMedicoRepositoryImpl(db.certificatoMedicoDao(), db.userDao())
+            composable<Screens.LogAccesso> {
+                GuardedDestination(AppDestinations.LogAccesso, user, testing, navController) {
+                    LogAccessoScreen(navController, wide)
+                }
+            }
+
+            composable<Screens.UploadCertificatoMedicoScreen> {
+                GuardedDestination(AppDestinations.UploadCertificato, user, testing, navController) {
+                    UploadCertificatoMedicoScreen(navController)
+                }
+            }
+
+            composable<Screens.CreazioneSala> {
+                GuardedDestination(AppDestinations.CreazioneSala, user, testing, navController) {
+                    val salaRepository = remember { SalaRepositoryImpl(AppDatabase.create().salaDao()) }
+                    val vm = viewModel { CreazioneSalaViewModel(salaRepository) }
+                    val stato by vm.uiState.collectAsStateWithLifecycle()
+                    Column(Modifier.fillMaxSize()) {
+                        TextButton(
+                            onClick = { navController.popBackStack() },
+                            enabled = !stato.salvataggioInCorso,
+                        ) {
+                            Text("Torna alla Home")
                         }
-                        val vm = viewModel {
-                            CertificatiReceptionViewModel(repository, UserRepositoryImpl(db.userDao()))
-                        }
-                        CertificatiReceptionScreen(vm, repository) { navController.popBackStack() }
+                        CreazioneSalaScreen(
+                            stato, vm::aggiornaNome, vm::aggiornaCapienza, vm::salva,
+                            vm::modifica, vm::annullaModifica, vm::richiediEliminazione,
+                            vm::confermaEliminazione, vm::annullaEliminazione,
+                        )
                     }
                 }
+            }
 
-                composable<Screens.CorsiScreen> {
-                    GuardedDestination(AppDestinations.Corsi, user, testing, navController) {
-                        CorsiScreen(onFabChange = { fab = it })
+            composable<Screens.Abbonamenti> {
+                GuardedDestination(AppDestinations.Abbonamenti, user, testing, navController) {
+                    DestinazioneCatalogo(TipoCatalogo.ABBONAMENTI, conSale = true) {
+                        navController.popBackStack()
                     }
                 }
+            }
 
-                composable<Screens.FasceOrarieScreen> {
-                    GuardedDestination(AppDestinations.FasceOrarie, user, testing, navController) {
-                        FasceOrarieScreen(onFabChange = { fab = it })
-                    }
-                }
-
-                composable<Screens.LogAccesso> {
-                    GuardedDestination(AppDestinations.LogAccesso, user, testing, navController) {
-                        LogAccessoScreen(navController)
-                    }
-                }
-
-                composable<Screens.UploadCertificatoMedicoScreen> {
-                    GuardedDestination(AppDestinations.UploadCertificato, user, testing, navController) {
-                        UploadCertificatoMedicoScreen(navController)
-                    }
-                }
-
-                composable<Screens.CreazioneSala> {
-                    GuardedDestination(AppDestinations.CreazioneSala, user, testing, navController) {
-                        val salaRepository = remember { SalaRepositoryImpl(AppDatabase.create().salaDao()) }
-                        val vm = viewModel { CreazioneSalaViewModel(salaRepository) }
-                        val stato by vm.uiState.collectAsStateWithLifecycle()
-                        Column(Modifier.fillMaxSize()) {
-                            TextButton(
-                                onClick = { navController.popBackStack() },
-                                enabled = !stato.salvataggioInCorso,
-                            ) {
-                                Text("Torna alla Home")
-                            }
-                            CreazioneSalaScreen(
-                                stato, vm::aggiornaNome, vm::aggiornaCapienza, vm::salva,
-                                vm::modifica, vm::annullaModifica, vm::richiediEliminazione,
-                                vm::confermaEliminazione, vm::annullaEliminazione,
-                            )
-                        }
-                    }
-                }
-
-                composable<Screens.Abbonamenti> {
-                    GuardedDestination(AppDestinations.Abbonamenti, user, testing, navController) {
-                        DestinazioneCatalogo(TipoCatalogo.ABBONAMENTI, conSale = true) {
-                            navController.popBackStack()
-                        }
-                    }
-                }
-
-                composable<Screens.PianiAPunti> {
-                    GuardedDestination(AppDestinations.PianiAPunti, user, testing, navController) {
-                        DestinazioneCatalogo(TipoCatalogo.PIANI_A_PUNTI) {
-                            navController.popBackStack()
-                        }
+            composable<Screens.PianiAPunti> {
+                GuardedDestination(AppDestinations.PianiAPunti, user, testing, navController) {
+                    DestinazioneCatalogo(TipoCatalogo.PIANI_A_PUNTI) {
+                        navController.popBackStack()
                     }
                 }
             }

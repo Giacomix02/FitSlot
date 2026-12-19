@@ -10,6 +10,7 @@ import it.univaq.grr.fitslot.ui.components.DropDownSelector
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VerificaAccesso(
     utente: Long,
@@ -40,7 +41,7 @@ internal fun VerificaAccesso(
         value = if (scelto?.aIngressi == true) viewModel.serviziInclusi(utente, scelto.id) else emptyList()
     }
 
-    Column(Modifier.fillMaxWidth(0.6f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (caricamento) {
             Text("Caricamento abbonamenti…")
             return@Column
@@ -75,7 +76,7 @@ internal fun VerificaAccesso(
         if (costo != null && scelto.residui != null) {
             Text(if (scelto.residui >= costo) "Saldo sufficiente" else "Saldo insufficiente")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(enabled = daVerificare != null && !verificaInCorso, onClick = {
                 if (daVerificare != null) {
                     verificaInCorso = true

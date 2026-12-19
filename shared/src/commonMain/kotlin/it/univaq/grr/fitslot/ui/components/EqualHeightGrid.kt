@@ -28,13 +28,12 @@ fun <T> EqualHeightGrid(
     modifier: Modifier = Modifier,
     horizontalSpacing: Dp = 16.dp,
     verticalSpacing: Dp = 16.dp,
+    maxColumns: Int = Int.MAX_VALUE,
     content: @Composable (T) -> Unit,
 ) {
     BoxWithConstraints(modifier) {
-        val columns = maxOf(
-            1,
-            ((maxWidth + horizontalSpacing) / (minColumnWidth + horizontalSpacing)).toInt(),
-        )
+        val columns = ((maxWidth + horizontalSpacing) / (minColumnWidth + horizontalSpacing))
+            .toInt().coerceIn(1, maxColumns)
         val rows = items.chunked(columns)
 
         Layout(

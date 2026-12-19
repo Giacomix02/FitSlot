@@ -53,7 +53,6 @@ data class AccessPolicy(
 /** Superfici dell'app in cui una destinazione può comparire. */
 enum class NavSurface {
     DRAWER,
-    TOP_BAR,
     HOME,
 }
 
@@ -68,10 +67,11 @@ data class AppDestination(
     val access: AccessPolicy,
     val surfaces: Set<NavSurface> = setOf(
         NavSurface.DRAWER,
-        NavSurface.TOP_BAR,
         NavSurface.HOME,
     ),
     val description: String = "",
+    val group: String? = null,
+    val action: String? = null,
 )
 
 /**
@@ -82,7 +82,7 @@ data class AppDestination(
  * 2. aggiungi la voce qui con [AccessPolicy] e [NavSurface] desiderati;
  * 3. registra la rotta in `Navigation` (la guardia usa questo registro).
  *
- * Menù laterale, menù in alto, home e protezione delle rotte leggono tutti
+ * Menù laterale, home e protezione delle rotte leggono tutti
  * da [all], quindi non ci sono permessi duplicati in giro per l'app.
  */
 object AppDestinations {
@@ -92,7 +92,7 @@ object AppDestinations {
         label = "Home",
         icon = Icons.Filled.Home,
         access = AccessPolicy.Public,
-        surfaces = setOf(NavSurface.TOP_BAR),
+        surfaces = setOf(NavSurface.DRAWER),
         description = "Panoramica",
     )
 
@@ -101,7 +101,8 @@ object AppDestinations {
         label = "Il mio certificato medico",
         icon = Icons.Filled.MedicalServices,
         access = AccessPolicy.roles(Ruolo.ISCRITTO),
-        description = "Consulta il tuo certificato medico",
+        description = "Consulta il tuo certificato medico.",
+        action = "Apri certificato",
     )
 
     val ModificaProfilo = AppDestination(
@@ -109,12 +110,14 @@ object AppDestinations {
         label = "Gestisci il tuo account",
         icon = Icons.Filled.Edit,
         access = AccessPolicy.roles(Ruolo.ISCRITTO),
-        description = "Imposta il promemoria per la scadenza del certificato",
+        description = "Imposta il promemoria per la scadenza del certificato.",
+        action = "Apri impostazioni",
     )
 
     val CreazioneSala = AppDestination(
         screen = Screens.CreazioneSala,
-        label = "Gestisci sale",
+        label = "Sale",
+        group = "Spazi e attività",
         icon = Icons.Filled.Domain,
         access = AccessPolicy.roles(Ruolo.GESTORE),
         description = "Crea e modifica le sale della palestra",
@@ -122,7 +125,8 @@ object AppDestinations {
 
     val Abbonamenti = AppDestination(
         screen = Screens.Abbonamenti,
-        label = "Gestisci abbonamenti",
+        label = "Abbonamenti",
+        group = "Offerta",
         icon = Icons.Filled.CardMembership,
         access = AccessPolicy.roles(Ruolo.GESTORE),
         description = "Configura abbonamenti e sale associate",
@@ -130,7 +134,8 @@ object AppDestinations {
 
     val PianiAPunti = AppDestination(
         screen = Screens.PianiAPunti,
-        label = "Gestisci piani a punti",
+        label = "Piani a punti",
+        group = "Offerta",
         icon = Icons.Filled.Loyalty,
         access = AccessPolicy.roles(Ruolo.GESTORE),
         description = "Configura i piani a punti",
@@ -138,7 +143,8 @@ object AppDestinations {
 
     val FasceOrarie = AppDestination(
         screen = Screens.FasceOrarieScreen,
-        label = "Gestisci fasce orarie",
+        label = "Fasce orarie",
+        group = "Spazi e attività",
         icon = Icons.Filled.Alarm,
         access = AccessPolicy.roles(Ruolo.GESTORE),
         description = "Definisci gli orari di apertura",
@@ -146,7 +152,8 @@ object AppDestinations {
 
     val Corsi = AppDestination(
         screen = Screens.CorsiScreen,
-        label = "Crea corsi",
+        label = "Corsi",
+        group = "Spazi e attività",
         icon = Icons.Filled.Book,
         access = AccessPolicy.roles(Ruolo.GESTORE),
         description = "Pianifica i corsi in sala",
@@ -155,6 +162,7 @@ object AppDestinations {
     val Registrazione = AppDestination(
         screen = Screens.Registration,
         label = "Registrazione",
+        group = "Utenti",
         icon = Icons.Filled.PersonAdd,
         access = AccessPolicy.guestsOr(Ruolo.GESTORE),
         description = "Crea un nuovo account o registra un utente",
@@ -165,7 +173,8 @@ object AppDestinations {
         label = "Iscritti e certificati",
         icon = Icons.Filled.People,
         access = AccessPolicy.roles(Ruolo.RECEPIONIST),
-        description = "Controlla iscritti e certificati medici",
+        description = "Cerca gli iscritti e consulta i certificati.",
+        action = "Apri elenco",
     )
 
     val LogAccesso = AppDestination(
@@ -173,7 +182,8 @@ object AppDestinations {
         label = "Registrazione accesso",
         icon = Icons.Filled.Badge,
         access = AccessPolicy.roles(Ruolo.RECEPIONIST),
-        description = "Registra l'ingresso in palestra",
+        description = "Seleziona un iscritto per matricola.",
+        action = "Registra ingresso",
     )
 
     val Login = AppDestination(
@@ -193,19 +203,19 @@ object AppDestinations {
         surfaces = emptySet(),
     )
 
-    /** Ordine di visualizzazione in drawer, menù in alto e home. */
+    /** Ordine di visualizzazione nel menù laterale e nella home. */
     val all: List<AppDestination> = listOf(
         Home,
         CertificatoMedico,
         ModificaProfilo,
         CreazioneSala,
+        Corsi,
+        FasceOrarie,
         Abbonamenti,
         PianiAPunti,
-        FasceOrarie,
-        Corsi,
         Registrazione,
-        CertificatiReception,
         LogAccesso,
+        CertificatiReception,
         Login,
         UploadCertificato,
     )

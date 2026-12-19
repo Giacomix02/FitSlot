@@ -135,8 +135,7 @@ class LogAccessoViewModel(
                 certificatoMedicoRepository.getCertificatoMedicoByUser(user)
             } catch (_: CertificatoMedicoNonTrovatoException) {
                 if (selectedUser.value?.id == user.id) {
-                    error = true
-                    textErrore = "Nessun certificato medico trovato per l’utente selezionato"
+                    uiState.update { it.copy(certificatoUtenteId = user.id) }
                 }
                 return@launch
             }

@@ -39,10 +39,10 @@ class AppDestinationsTest {
     }
 
     @Test
-    fun `ospite vede home login e registrazione nel menu in alto`() {
+    fun `ospite vede home login e registrazione nel menù laterale`() {
         assertEquals(
             setOf(Screens.Home, Screens.Login, Screens.Registration),
-            schermate(null, NavSurface.TOP_BAR),
+            schermate(null, NavSurface.DRAWER),
         )
     }
 
@@ -65,7 +65,7 @@ class AppDestinationsTest {
     @Test
     fun `iscritto vede il certificato medico e il profilo`() {
         assertEquals(
-            setOf(Screens.CertificatoMedico, Screens.ModificaProfiloIscritto),
+            setOf(Screens.Home, Screens.CertificatoMedico, Screens.ModificaProfiloIscritto),
             schermate(utente(Ruolo.ISCRITTO), NavSurface.DRAWER),
         )
     }
@@ -73,7 +73,7 @@ class AppDestinationsTest {
     @Test
     fun `receptionist vede solo le pagine di reception`() {
         assertEquals(
-            setOf(Screens.CertificatiReception, Screens.LogAccesso),
+            setOf(Screens.Home, Screens.CertificatiReception, Screens.LogAccesso),
             schermate(utente(Ruolo.RECEPIONIST), NavSurface.DRAWER),
         )
     }
@@ -86,32 +86,20 @@ class AppDestinationsTest {
         assertTrue(Screens.CertificatoMedico in home)
         assertTrue(Screens.CreazioneSala in home)
         assertTrue(Screens.CertificatiReception in drawer)
-        assertFalse(Screens.Home in drawer)
+        assertTrue(Screens.Home in drawer)
     }
 
     @Test
-    fun `tutte le voci del drawer sono anche nel menu in alto`() {
-        val utenti = listOf(
-            null,
-            utente(Ruolo.GESTORE),
-            utente(Ruolo.ISCRITTO),
-            utente(Ruolo.RECEPIONIST),
-            utente(Ruolo.ALLENATORE),
-        )
-
-        utenti.forEach { user ->
-            val drawer = schermate(user, NavSurface.DRAWER)
-            val top = schermate(user, NavSurface.TOP_BAR)
-            assertTrue(top.containsAll(drawer), "Mancano nel top menu: ${drawer - top}")
-        }
+    fun `allenatore vede solo home nel menù laterale`() {
+        assertEquals(setOf(Screens.Home), schermate(utente(Ruolo.ALLENATORE), NavSurface.DRAWER))
     }
 
     @Test
-    fun `il menu in alto contiene la home ma non le pagine nascoste`() {
-        val top = schermate(utente(Ruolo.GESTORE), NavSurface.TOP_BAR)
+    fun `il menù laterale contiene la home ma non le pagine nascoste`() {
+        val menu = schermate(utente(Ruolo.GESTORE), NavSurface.DRAWER)
 
-        assertTrue(Screens.Home in top)
-        assertFalse(Screens.UploadCertificatoMedicoScreen in top)
+        assertTrue(Screens.Home in menu)
+        assertFalse(Screens.UploadCertificatoMedicoScreen in menu)
     }
 
     @Test

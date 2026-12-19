@@ -1,15 +1,21 @@
 package it.univaq.grr.fitslot.ui.screens.LogIngresso
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CardMembership
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.*
 import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.domain.models.AccessoServizio
@@ -17,6 +23,8 @@ import it.univaq.grr.fitslot.data.repository.ReceptionRepository
 import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,85 +58,171 @@ internal val abbonamentiViewModelFactory = viewModelFactory {
     initializer { AbbonamentiIscrittoViewModel(ReceptionRepository(AppDatabase.create())) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LogAccessoScreen(
     navController: NavController,
+    wide: Boolean,
     viewModel: LogAccessoViewModel = viewModel(factory = logAccessoViewModelFactory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val iscritto = viewModel.selectedUser.value
-    var accessoServizio by remember(iscritto?.id) { mutableStateOf<AccessoServizio?>(null) }
-    val certificatoValido = iscritto != null && uiState.certificatoUtenteId == iscritto.id && uiState.isCertificatoValido
-    var servizioDaVerificare by remember(iscritto?.id) { mutableStateOf(false) }
     val reception = GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)
-    var abbonamentoAttivo by remember(iscritto?.id) { mutableStateOf(false) }
-    val puoRegistrare = certificatoValido && (!reception || abbonamentoAttivo) &&
+    val certificatoVerificato = iscritto != null && uiState.certificatoUtenteId == iscritto.id
+    val certificatoValido = certificatoVerificato && uiState.isCertificatoValido
+    var accessoServizio by remember(iscritto?.id) { mutableStateOf<AccessoServizio?>(null) }
+    var servizioDaVerificare by remember(iscritto?.id) { mutableStateOf(false) }
+    var abbonamentoAttivo by remember(iscritto?.id) { mutableStateOf<Boolean?>(null) }
+    val puoRegistrare = certificatoValido && (!reception || abbonamentoAttivo == true) &&
         (!servizioDaVerificare || accessoServizio != null)
+
     Column(
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = 24.dp),
+        modifier = Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
-
     ) {
-        Text("Le matricole iniziano da 1000")
-        DropDownSelector(
-            modifier = Modifier.fillMaxWidth(0.6f),
-            searchable = true,
-            isRequired = true,
-            label = "Seleziona la matricola",
-            items = viewModel.iscritti,
-            itemLabel = { user ->
-                user.matricola.toString()
-            },
-            customItemContent = { user ->
-                Text(text = "${user.matricola} - ${user.nome} ${user.cognome}")
-            },
-            searchFilter = { user, query ->
-                user.matricola.toString().contains(query.trim())
-            },
-            onSearchQueryChanged = {
-                viewModel.onMatricolaChanged()
-            },
-            onItemSelected = { user ->
-                viewModel.onUserSelected(user)
-                viewModel.bringUpCertificato()
-            },
-            selectedItem = viewModel.selectedUser.value,
-            errorMessage = if (viewModel.error) viewModel.textErrore else null,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions (onDone = { if (puoRegistrare) logIngresso(viewModel, navController, accessoServizio) })  ,
-        )
+        Column(
+            modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text("Registrazione accesso", style = MaterialTheme.typography.headlineMedium)
+            DropDownSelector(
+                modifier = Modifier.fillMaxWidth(),
+                searchable = true,
+                isRequired = true,
+                label = "Matricola",
+                items = viewModel.iscritti.toList(),
+                itemLabel = { "${it.matricola} – ${it.nome} ${it.cognome}" },
+                searchFilter = { user, query ->
+                    user.matricola.toString().contains(query.trim().substringBefore(' '))
+                },
+                onSearchQueryChanged = { viewModel.onMatricolaChanged() },
+                onItemSelected = { user ->
+                    viewModel.onUserSelected(user)
+                    viewModel.bringUpCertificato()
+                },
+                selectedItem = iscritto,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    if (puoRegistrare) logIngresso(viewModel, navController, accessoServizio)
+                }),
+            )
 
-        if (iscritto != null && GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)) {
-            key(iscritto.id) {
-                VerificaAccesso(
-                    utente = iscritto.id,
-                    viewModel = viewModel(factory = abbonamentiViewModelFactory),
-                    onServizioSelezionato = { selezionato ->
-                        servizioDaVerificare = selezionato
-                        accessoServizio = null
-                    },
-                    onAbbonamentoAttivo = { abbonamentoAttivo = it },
-                    onAccessoVerificato = { accessoServizio = it }
-                )
+            if (iscritto != null) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    maxItemsInEachRow = if (wide) 2 else 1,
+                ) {
+                    if (reception) {
+                        RiquadroAccesso("Abbonamento", Icons.Default.CardMembership, Modifier.weight(1f)) {
+                            key(iscritto.id) {
+                                VerificaAccesso(
+                                    utente = iscritto.id,
+                                    viewModel = viewModel(factory = abbonamentiViewModelFactory),
+                                    onServizioSelezionato = { selezionato ->
+                                        servizioDaVerificare = selezionato
+                                        accessoServizio = null
+                                    },
+                                    onAbbonamentoAttivo = { abbonamentoAttivo = it },
+                                    onAccessoVerificato = { accessoServizio = it },
+                                )
+                            }
+                        }
+                    }
+
+                    RiquadroAccesso("Certificato medico", Icons.Default.MedicalServices, Modifier.weight(1f)) {
+                        Text(
+                            when {
+                                !certificatoVerificato -> "Verifica in corso…"
+                                uiState.certificatoScadenza == null -> "Non presente"
+                                certificatoValido -> "Valido"
+                                else -> "Scaduto"
+                            },
+                        )
+                        if (uiState.showCertificato && uiState.certificatoImage != null) {
+                            VisualizzazioneCertificatoMedico(
+                                uiState.certificatoImage, uiState.certificatoScadenza, !certificatoValido,
+                            )
+                        } else {
+                            uiState.certificatoScadenza?.let { Text("Data di scadenza: $it") }
+                        }
+                    }
+                }
+
+                val motivoBlocco = when {
+                    viewModel.error -> viewModel.textErrore
+                    !certificatoVerificato || (reception && abbonamentoAttivo == null) -> null
+                    !certificatoValido && abbonamentoAttivo == false -> "Verifica abbonamento e certificato medico."
+                    !certificatoValido -> "Serve un certificato medico valido."
+                    abbonamentoAttivo == false -> "Serve un abbonamento attivo."
+                    servizioDaVerificare && accessoServizio == null -> "Verifica l’accesso al servizio selezionato."
+                    else -> null
+                }
+                if (motivoBlocco != null) AvvisoAccesso(motivoBlocco)
+            }
+
+            Button(
+                onClick = {
+                    logIngresso(viewModel, navController, accessoServizio)
+                    viewModel.setShowCertificato(false)
+                },
+                modifier = if (wide) Modifier else Modifier.fillMaxWidth(),
+                enabled = puoRegistrare,
+            ) {
+                Text("Registra ingresso")
             }
         }
-        if (uiState.showCertificato){
-            VisualizzazioneCertificatoMedico(uiState.certificatoImage, uiState.certificatoScadenza, !uiState.isCertificatoValido)
+    }
+}
+
+@Composable
+private fun RiquadroAccesso(
+    titolo: String,
+    icona: ImageVector,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colori = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        color = colori.surface,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, colori.outlineVariant),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(icona, contentDescription = null, tint = colori.primary)
+                Text(titolo, style = MaterialTheme.typography.titleMedium)
+            }
+            content()
         }
-        if (accessoServizio != null && !certificatoValido) {
-            Text("Per registrare l’ingresso serve un certificato medico valido.")
-        }
-        Button(onClick = {
-            logIngresso(viewModel, navController, accessoServizio)
-            viewModel.setShowCertificato(false)
-        },
-            enabled = puoRegistrare) {
-            Text("Registra Ingresso")
+    }
+}
+
+@Composable
+private fun AvvisoAccesso(motivo: String) {
+    Surface(
+        color = Color(0xFFFFE6B8),
+        contentColor = Color(0xFF653A00),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.Warning, contentDescription = null)
+            Column {
+                Text("Ingresso non disponibile", style = MaterialTheme.typography.titleMedium)
+                Text(motivo, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
