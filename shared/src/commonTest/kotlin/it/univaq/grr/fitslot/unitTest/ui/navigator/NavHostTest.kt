@@ -1,5 +1,10 @@
 package it.univaq.grr.fitslot.unitTest.ui.navigator
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.navigation.NavHostController
@@ -37,25 +42,29 @@ class NavHostTest {
         )
 
         try {
+            val width = mutableStateOf(900.dp)
             setContent {
-                Navigation()
+                Box(Modifier.width(width.value)) { Navigation() }
             }
 
             // La Home non registra alcun FAB.
             onNodeWithContentDescription("Aggiungi corso").assertDoesNotExist()
             onNodeWithContentDescription("Aggiungi fascia oraria").assertDoesNotExist()
 
-            // Naviga alla schermata Corsi tramite il drawer.
-            onNodeWithContentDescription("Menu").performClick()
-            runOnUiThread { onNodeWithText("Crea Corsi").performClick() }
+            // Il menu è già visibile nella finestra larga.
+            onNodeWithContentDescription("Apri il menù").assertDoesNotExist()
+            runOnUiThread { onNodeWithContentDescription("Corsi").performClick() }
             waitForIdle()
 
             onNodeWithContentDescription("Aggiungi corso").assertIsDisplayed()
             onNodeWithContentDescription("Aggiungi fascia oraria").assertDoesNotExist()
 
-            // Naviga alla schermata Fasce orarie: il FAB deve essere sostituito.
-            onNodeWithContentDescription("Menu").performClick()
-            runOnUiThread { onNodeWithText("Gestisci Fascie orarie").performClick() }
+            // Nella finestra stretta si apre il menu prima di cambiare pagina.
+            runOnUiThread { width.value = 390.dp }
+            onNodeWithContentDescription("Aggiungi corso").assertIsDisplayed()
+            onNodeWithContentDescription("Apri il menù").performClick()
+            onNodeWithContentDescription("Chiudi il menù").assertIsDisplayed()
+            runOnUiThread { onNodeWithContentDescription("Fasce orarie").performClick() }
             waitForIdle()
 
             onNodeWithContentDescription("Aggiungi fascia oraria").assertIsDisplayed()
@@ -102,7 +111,7 @@ class NavHostTest {
 
             // Home (utente loggato)
             navigateTo(Screens.Home)
-            onNodeWithText("Seleziona una pagina dalla barra laterale").assertIsDisplayed()
+            onNodeWithText("Home gestore").assertIsDisplayed()
 
             // Login
             navigateTo(Screens.Login)
@@ -142,11 +151,11 @@ class NavHostTest {
 
             // Abbonamenti (gestore)
             navigateTo(Screens.Abbonamenti)
-            onNodeWithText("Abbonamenti").performScrollTo().assertIsDisplayed()
+            onNode(hasText("Abbonamenti") and !hasContentDescription("Abbonamenti")).performScrollTo().assertIsDisplayed()
 
             // Piani a punti (gestore)
             navigateTo(Screens.PianiAPunti)
-            onNodeWithText("Piani a punti").performScrollTo().assertIsDisplayed()
+            onNode(hasText("Piani a punti") and !hasContentDescription("Piani a punti")).performScrollTo().assertIsDisplayed()
 
             /*
             TODO: quando la nuova navbar è merged, importare la lista di

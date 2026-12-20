@@ -1,95 +1,170 @@
 package it.univaq.grr.fitslot.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import it.univaq.grr.fitslot.domain.models.Ruolo
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import it.univaq.grr.fitslot.data.local.LocalStorage
+import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.domain.models.User
-import fitslot.shared.generated.resources.Res
-import fitslot.shared.generated.resources.compose_multiplatform
+import it.univaq.grr.fitslot.ui.components.EqualHeightGrid
+import it.univaq.grr.fitslot.ui.navigator.AppDestination
+import it.univaq.grr.fitslot.ui.navigator.AppDestinations
 import it.univaq.grr.fitslot.Screens
-import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
-import org.jetbrains.compose.resources.painterResource
 
 @Composable
-fun HomeScreen(navController: NavController) {
-    var showContent by remember { mutableStateOf(false) }
-    val utente = LocalStorage.getAll()["user"] as? User
+fun HomeScreen(
+    navController: NavController,
+    user: User?,
+    wide: Boolean,
+) {
+    val maxColumns = if (wide) 3 else 1
+    val destinations = AppDestinations.perRuolo(user?.ruolo)
+
+    fun open(screen: Screens) {
+        navController.navigate(screen) { launchSingleTop = true }
+    }
+
     Column(
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .fillMaxSize(),
+        modifier = Modifier.fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Column(
+            modifier = Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            val title = when (user?.ruolo) {
+                Ruolo.RECEPIONIST -> "Home reception"
+                null -> "Benvenuto in FitSlot"
+                else -> "Home ${user.ruolo.value.lowercase()}"
+            }
+            Text(title, style = MaterialTheme.typography.headlineMedium)
 
-        if(utente == null) {
-            navController.navigate(Screens.Login)
-        }else{
-            Text("Seleziona una pagina dalla barra laterale")
+            when {
+                destinations.isEmpty() -> {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 64.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Icon(Icons.Default.FitnessCenter, null, Modifier.size(48.dp), MaterialTheme.colorScheme.primary)
+                        Text("Nessuna attività disponibile per il tuo profilo.")
+                    }
+                }
+                user?.ruolo == Ruolo.GESTORE -> {
+                    val groups = destinations.groupBy { it.group }.entries.toList()
+                    EqualHeightGrid(groups, minColumnWidth = 222.dp, maxColumns = maxColumns) { (group, items) ->
+                        HomeGroup(group, items) { open(it) }
+                    }
+                }
+                else -> {
+                    EqualHeightGrid(destinations, minColumnWidth = 222.dp, maxColumns = maxColumns) { destination ->
+                        HomeShortcutCard(destination) { open(destination.screen) }
+                    }
+                }
+            }
         }
+    }
+}
 
-
-//        Text("Screen Home")
-//        if (utente?.ruolo == Ruolo.ISCRITTO) {
-//            Button(onClick = { navController.navigate(Screens.CertificatoMedico) }) {
-//                Text("Il mio certificato medico")
-//            }
-//        }
-//        Text("Verranno testati tutti gli screen e le relative navigazioni")
-//
-//        if (GestioneUserLocalStorage.controllaUserRole(Ruolo.GESTORE)) Button(onClick = { navController.navigate(Screens.CreazioneSala) }) { Text("Gestisci sale") }
-//        Button(onClick = { navController.navigate(Screens.CorsiScreen) }) {
-//            Text("Pagina corsi")
-//        }
-//        Button(onClick = { navController.navigate(Screens.FasceOrarieScreen) }) {
-//            Text("Pagina Fasce orarie")
-//        }
-
-//        Button(onClick = { navController.navigate(Screens.Abbonamenti) }) { Text("Gestisci abbonamenti") }
-//        Button(onClick = { navController.navigate(Screens.PianiAPunti) }) { Text("Gestisci piani a punti") }
-//        if (permessiGestione.puoGestire()) Button(onClick = { navController.navigate(Screens.Abbonamenti) }) { Text("Gestisci abbonamenti") }
-//        if (permessiGestione.puoGestire()) Button(onClick = { navController.navigate(Screens.PianiAPunti) }) { Text("Gestisci piani a punti") }
-//        Button(onClick = { navController.navigate(Screens.Login) }) {
-//            Text("Go to Login screen")
-//        }
-//        if (GestioneUserLocalStorage.controllaUserRole(Ruolo.RECEPIONIST)) {
-//
-//            Button(onClick = {
-//                navController.navigate(
-//                    Screens.CertificatiReception
-//                )
-//            }) {
-//                Text("Iscritti e certificati medici")
-//            }
-//
-//            Button(onClick = { navController.navigate(Screens.LogAccesso) }) {
-//                Text("Pagina registrazione accesso Iscritto")
-//            }
-//        }
-
-
-        AnimatedVisibility(showContent) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+@Composable
+private fun HomeGroup(
+    group: String?,
+    items: List<AppDestination>,
+    onOpen: (Screens) -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        if (group != null) {
+            Text(
+                group,
+                modifier = Modifier.fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        items.forEachIndexed { index, destination ->
+            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(destination.screen) }.padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(painterResource(Res.drawable.compose_multiplatform), null)
-                Text("Compose: siud")
+                Icon(destination.icon, null)
+                Text(destination.label, Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeShortcutCard(
+    destination: AppDestination,
+    onClick: () -> Unit,
+) {
+    val primary = destination == AppDestinations.accesso ||
+        destination == AppDestinations.certificato || destination == AppDestinations.login
+    val title = if (destination == AppDestinations.accesso) "Registra ingresso" else destination.label
+    val color = if (destination == AppDestinations.accesso) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+    Card(
+        modifier = Modifier.fillMaxSize(),
+        colors = CardDefaults.cardColors(containerColor = color),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(destination.icon, null, Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    destination.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val action = destination.action ?: title
+            if (primary) {
+                Button(onClick, Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(action) }
+            } else {
+                OutlinedButton(onClick, Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(action) }
             }
         }
     }
