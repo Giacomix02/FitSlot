@@ -75,7 +75,7 @@ internal fun VerificaAccesso(
         if (costo != null && scelto.residui != null) {
             Text(if (scelto.residui >= costo) "Saldo sufficiente" else "Saldo insufficiente")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column {
             Button(enabled = daVerificare != null && !verificaInCorso, onClick = {
                 if (daVerificare != null) {
                     verificaInCorso = true

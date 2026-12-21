@@ -1,6 +1,6 @@
 package it.univaq.grr.fitslot.ui.navigator
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,10 +26,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import fitslot.shared.generated.resources.Res
+import fitslot.shared.generated.resources.fitslot_mark
 import it.univaq.grr.fitslot.Screens
+import org.jetbrains.compose.resources.painterResource
 import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.domain.models.User
 import it.univaq.grr.fitslot.ui.components.NavigationDrawerItem
@@ -44,7 +46,8 @@ fun AppDrawerContent(
     onLogout: () -> Unit,
 ) {
     val destinations = AppDestinations.menu(user?.ruolo, testing)
-    val groups = destinations.groupBy { if (user?.ruolo == Ruolo.GESTORE) it.group else null }
+    val gestore = user?.ruolo == Ruolo.GESTORE
+    val groups = if (gestore) listOf(null) + AppDestinations.gruppiGestore else listOf(null)
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(vertical = 12.dp)) {
@@ -72,7 +75,7 @@ fun AppDrawerContent(
             }
 
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                groups.forEach { (group, items) ->
+                groups.forEach { group ->
                     if (group != null) {
                         Text(
                             group,
@@ -81,7 +84,7 @@ fun AppDrawerContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    items.forEach { destination ->
+                    destinations.filter { !gestore || it.group == group }.forEach { destination ->
                         NavigationDrawerItem(
                             label = destination.label,
                             icon = destination.icon,
@@ -106,12 +109,8 @@ fun AppDrawerContent(
 
 @Composable
 fun FitSlotBrand() {
-    val color = MaterialTheme.colorScheme.primary
     Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(24.dp)) {
-            drawLine(color, Offset(size.width * 0.44f, 4.dp.toPx()), Offset(4.dp.toPx(), 17.dp.toPx()), 5.dp.toPx())
-            drawLine(color, Offset(size.width * 0.84f, 7.dp.toPx()), Offset(13.dp.toPx(), 20.dp.toPx()), 5.dp.toPx())
-        }
+        Image(painterResource(Res.drawable.fitslot_mark), contentDescription = null, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(6.dp))
         Text("FitSlot", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
@@ -126,7 +125,7 @@ fun RoleAvatar(role: Ruolo, modifier: Modifier = Modifier) {
         contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(role.value.take(1), style = MaterialTheme.typography.labelLarge)
+            Text(role.value.first().toString(), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

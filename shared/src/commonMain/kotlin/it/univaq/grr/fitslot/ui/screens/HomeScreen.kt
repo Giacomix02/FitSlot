@@ -1,28 +1,31 @@
 package it.univaq.grr.fitslot.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import it.univaq.grr.fitslot.domain.models.Ruolo
 import it.univaq.grr.fitslot.domain.models.User
-import it.univaq.grr.fitslot.ui.components.EqualHeightGrid
 import it.univaq.grr.fitslot.ui.navigator.AppDestination
 import it.univaq.grr.fitslot.ui.navigator.AppDestinations
 import it.univaq.grr.fitslot.Screens
@@ -42,21 +44,26 @@ fun HomeScreen(
     user: User?,
     wide: Boolean,
 ) {
-    val maxColumns = if (wide) 3 else 1
     val destinations = AppDestinations.perRuolo(user?.ruolo)
 
     fun open(screen: Screens) {
         navController.navigate(screen) { launchSingleTop = true }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter,
     ) {
+        val contentWidth = if (maxWidth > 1000.dp) 1000.dp else maxWidth
+        val columns = when {
+            !wide -> 1
+            contentWidth >= 738.dp -> 3
+            contentWidth >= 500.dp -> 2
+            else -> 1
+        }
+
         Column(
-            modifier = Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(20.dp),
+            Modifier.width(contentWidth).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             val title = when (user?.ruolo) {
@@ -78,14 +85,13 @@ fun HomeScreen(
                     }
                 }
                 user?.ruolo == Ruolo.GESTORE -> {
-                    val groups = destinations.groupBy { it.group }.entries.toList()
-                    EqualHeightGrid(groups, minColumnWidth = 222.dp, maxColumns = maxColumns) { (group, items) ->
-                        HomeGroup(group, items) { open(it) }
+                    HomeRows(AppDestinations.gruppiGestore, columns) { group ->
+                        HomeGroup(group, destinations.filter { it.group == group }) { open(it) }
                     }
                 }
                 else -> {
-                    EqualHeightGrid(destinations, minColumnWidth = 222.dp, maxColumns = maxColumns) { destination ->
-                        HomeShortcutCard(destination) { open(destination.screen) }
+                    HomeRows(destinations, columns) { destination ->
+                        HomeShortcutCard(destination, wide) { open(destination.screen) }
                     }
                 }
             }
@@ -94,27 +100,38 @@ fun HomeScreen(
 }
 
 @Composable
+private fun <T> HomeRows(items: List<T>, columns: Int, content: @Composable (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                row.forEach { item ->
+                    Box(Modifier.weight(1f)) { content(item) }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun HomeGroup(
-    group: String?,
+    group: String,
     items: List<AppDestination>,
     onOpen: (Screens) -> Unit,
 ) {
-    Card(
+    OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        if (group != null) {
-            Text(
-                group,
-                modifier = Modifier.fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        items.forEachIndexed { index, destination ->
-            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        Text(
+            group,
+            modifier = Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        items.forEach { destination ->
+            if (destination != items.first()) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
             Row(
                 Modifier.fillMaxWidth().clickable { onOpen(destination.screen) }.padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -131,6 +148,7 @@ private fun HomeGroup(
 @Composable
 private fun HomeShortcutCard(
     destination: AppDestination,
+    wide: Boolean,
     onClick: () -> Unit,
 ) {
     val primary = destination == AppDestinations.accesso ||
@@ -142,13 +160,12 @@ private fun HomeShortcutCard(
         MaterialTheme.colorScheme.surface
     }
 
-    Card(
-        modifier = Modifier.fillMaxSize(),
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = color),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            Modifier.fillMaxSize().padding(20.dp),
+            Modifier.fillMaxWidth().heightIn(min = if (wide) 200.dp else 0.dp).padding(20.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -43,7 +43,6 @@ import it.univaq.grr.fitslot.ui.screens.FasceOrarieScreen.FasceOrarieScreen
 import it.univaq.grr.fitslot.ui.screens.ModificaProfiloIscritto.ModificaProfiloIscrittoScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaScreen
 import it.univaq.grr.fitslot.ui.screens.creazioneSala.CreazioneSalaViewModel
-import it.univaq.grr.fitslot.ui.FitSlotTheme
 import it.univaq.grr.fitslot.ui.navigator.AppNavigationLayout
 import it.univaq.grr.fitslot.utils.EnvRetriever
 import it.univaq.grr.fitslot.utils.GestioneUserLocalStorage
@@ -127,7 +126,7 @@ fun Navigation(
             modifier = Modifier.padding(padding)
         ) {
             composable<Screens.Home> {
-                FitSlotTheme { HomeScreen(navController, user, wide) }
+                HomeScreen(navController, user, wide)
             }
 
             composable<Screens.Login> {

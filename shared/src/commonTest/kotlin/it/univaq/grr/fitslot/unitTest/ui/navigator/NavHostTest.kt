@@ -64,6 +64,13 @@ class NavHostTest {
             onNodeWithContentDescription("Aggiungi corso").assertIsDisplayed()
             onNodeWithContentDescription("Apri il menù").performClick()
             onNodeWithContentDescription("Chiudi il menù").assertIsDisplayed()
+
+            runOnUiThread { width.value = 900.dp }
+            onNodeWithContentDescription("Chiudi il menù").assertDoesNotExist()
+            runOnUiThread { width.value = 390.dp }
+            onNodeWithContentDescription("Chiudi il menù").assertIsNotDisplayed()
+
+            onNodeWithContentDescription("Apri il menù").performClick()
             runOnUiThread { onNodeWithContentDescription("Fasce orarie").performClick() }
             waitForIdle()
 

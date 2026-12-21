@@ -28,13 +28,18 @@ internal object AppDestinations {
         description = "Consulta il tuo certificato medico.", action = "Apri certificato",
     )
 
+    private const val spazi = "Spazi e attività"
+    private const val offerta = "Offerta"
+    private const val utenti = "Utenti"
+    val gruppiGestore = listOf(spazi, offerta, utenti)
+
     private val gestore = listOf(
-        AppDestination(Screens.CreazioneSala, "Sale", Icons.Filled.Domain, "Spazi e attività"),
-        AppDestination(Screens.CorsiScreen, "Corsi", Icons.Filled.Book, "Spazi e attività"),
-        AppDestination(Screens.FasceOrarieScreen, "Fasce orarie", Icons.Filled.Alarm, "Spazi e attività"),
-        AppDestination(Screens.Abbonamenti, "Abbonamenti", Icons.Filled.CardMembership, "Offerta"),
-        AppDestination(Screens.PianiAPunti, "Piani a punti", Icons.Filled.Loyalty, "Offerta"),
-        AppDestination(Screens.Registration, "Registra utente", Icons.Filled.PersonAdd, "Utenti"),
+        AppDestination(Screens.CreazioneSala, "Sale", Icons.Filled.Domain, spazi),
+        AppDestination(Screens.CorsiScreen, "Corsi", Icons.Filled.Book, spazi),
+        AppDestination(Screens.FasceOrarieScreen, "Fasce orarie", Icons.Filled.Alarm, spazi),
+        AppDestination(Screens.Abbonamenti, "Abbonamenti", Icons.Filled.CardMembership, offerta),
+        AppDestination(Screens.PianiAPunti, "Piani a punti", Icons.Filled.Loyalty, offerta),
+        AppDestination(Screens.Registration, "Registra utente", Icons.Filled.PersonAdd, utenti),
     )
     private val reception = listOf(
         accesso,
